@@ -12,6 +12,7 @@ const ui = Object.create(uiBase);
 
 const QUICK = ["👍", "❤️", "😂", "🎉", "🚀"];
 const counts = new Map();
+const open = new Set();
 
 function getCounts(messageId) {
   if (!counts.has(messageId)) counts.set(messageId, {});
@@ -30,9 +31,20 @@ module.exports = plugin.defineWindow(function (ctx) {
       const sessionId = props && props.sessionId ? props.sessionId : "";
       if (!messageId) return null;
       const data = getCounts(messageId);
-      const version = changed.Version() + "|" + messageId;
+      const isOpen = open.has(messageId);
+      const version = changed.Version() + "|" + messageId + "|" + (isOpen ? "1" : "0");
       return view.Memo("reactions-" + messageId, version, function () {
-        return ui.row({ gap: 4, align: "center", py: 2 }, QUICK.map(function (emoji) {
+        const toggle = view.Handler(function () {
+          if (open.has(messageId)) open.delete(messageId);
+          else open.add(messageId);
+          changed.Fire();
+        });
+        if (!isOpen) {
+          return ui.button({ text: "🙂+", size: "small", variant: "ghost-muted", onPress: toggle });
+        }
+        return ui.row({ gap: 4, align: "center", py: 2 }, [
+          ui.button({ text: "🙂+", size: "small", variant: "ghost-muted", onPress: toggle }),
+        ].concat(QUICK.map(function (emoji) {
           const count = data[emoji] || 0;
           return ui.button({
             text: emoji + (count ? " " + count : ""),
@@ -46,7 +58,7 @@ module.exports = plugin.defineWindow(function (ctx) {
               } catch (e) {}
             }),
           });
-        }));
+        })));
       });
     },
   });
