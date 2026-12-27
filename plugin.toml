@@ -3,6 +3,6 @@ name = "Reactions"
 version = "0.1.0"
 contract = "1.22"
 license = "MIT"
-entry = "gui-experimental.cjs"
+entry = "gui/init.js"
 description = "Emoji reactions under every message."
 capabilities = ["server-rpc"]
