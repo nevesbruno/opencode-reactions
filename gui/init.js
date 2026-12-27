@@ -10,7 +10,7 @@ const ui = Object.create(uiBase);
   };
 });
 
-const QUICK = ["👍", "❤️", "😂", "🎉", "🚀", "🔥", "✅", "❌", "💡"];
+const QUICK = ["👍", "❤️", "😂", "🎉", "🚀"];
 const counts = new Map();
 const open = new Set();
 
@@ -39,20 +39,17 @@ module.exports = plugin.defineWindow(function (ctx) {
           else open.add(messageId);
           changed.Fire();
         });
-        const toggleBtn = ui.button({ icon: "plus", size: "small", variant: "ghost-muted", w: 24, h: 24, onPress: toggle });
         if (!isOpen) {
-          return toggleBtn;
+          return ui.button({ text: "🙂+", size: "small", variant: "ghost-muted", onPress: toggle });
         }
-        return ui.row({ gap: 4, align: "center", justify: "start", py: 2, wrap: true }, [toggleBtn].concat(QUICK.map(function (emoji) {
+        return ui.row({ gap: 4, align: "center", py: 2 }, [
+          ui.button({ text: "🙂+", size: "small", variant: "ghost-muted", onPress: toggle }),
+        ].concat(QUICK.map(function (emoji) {
           const count = data[emoji] || 0;
           return ui.button({
             text: emoji + (count ? " " + count : ""),
             size: "small",
             variant: count ? "primary" : "ghost-muted",
-            w: 28,
-            h: 24,
-            px: 4,
-            py: 2,
             onPress: view.Handler(function () {
               data[emoji] = (data[emoji] || 0) + 1;
               changed.Fire();
