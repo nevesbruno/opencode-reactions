@@ -10,9 +10,8 @@ const ui = Object.create(uiBase);
   };
 });
 
-const QUICK = ["👍", "❤️", "😂", "🎉", "🚀"];
+const QUICK = ["👍", "❤️", "😂", "🎉", "🚀", "🔥", "✅", "❌", "🚀", "💡"];
 const counts = new Map();
-const open = new Set();
 
 function getCounts(messageId) {
   if (!counts.has(messageId)) counts.set(messageId, {});
@@ -31,25 +30,18 @@ module.exports = plugin.defineWindow(function (ctx) {
       const sessionId = props && props.sessionId ? props.sessionId : "";
       if (!messageId) return null;
       const data = getCounts(messageId);
-      const isOpen = open.has(messageId);
-      const version = changed.Version() + "|" + messageId + "|" + (isOpen ? "1" : "0");
+      const version = changed.Version() + "|" + messageId;
       return view.Memo("reactions-" + messageId, version, function () {
-        const toggle = view.Handler(function () {
-          if (open.has(messageId)) open.delete(messageId);
-          else open.add(messageId);
-          changed.Fire();
-        });
-        if (!isOpen) {
-          return ui.button({ text: "🙂+", size: "small", variant: "ghost-muted", w: 28, h: 24, px: 4, py: 2, onPress: toggle });
-        }
-        return ui.row({ gap: 4, align: "center", justify: "start", py: 2 }, [
-          ui.button({ text: "🙂+", size: "small", variant: "ghost-muted", w: 28, h: 24, px: 4, py: 2, onPress: toggle }),
-        ].concat(QUICK.map(function (emoji) {
+        return ui.row({ gap: 4, align: "center", justify: "start", py: 2 }, QUICK.map(function (emoji) {
           const count = data[emoji] || 0;
           return ui.button({
             text: emoji + (count ? " " + count : ""),
             size: "small",
             variant: count ? "primary" : "ghost-muted",
+            w: 28,
+            h: 24,
+            px: 4,
+            py: 2,
             onPress: view.Handler(function () {
               data[emoji] = (data[emoji] || 0) + 1;
               changed.Fire();
@@ -58,7 +50,7 @@ module.exports = plugin.defineWindow(function (ctx) {
               } catch (e) {}
             }),
           });
-        })));
+        }));
       });
     },
   });
