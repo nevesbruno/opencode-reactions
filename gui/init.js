@@ -19,6 +19,7 @@ function getCounts(messageId) {
 }
 
 module.exports = plugin.defineWindow(function (ctx) {
+  const Server = ctx.GetService("Server");
   const changed = ctx.CreateSignal();
 
   ctx.AddSlot({
@@ -26,6 +27,7 @@ module.exports = plugin.defineWindow(function (ctx) {
     at: "session.message.footer",
     render: function (view, props) {
       const messageId = props && props.messageId ? props.messageId : "";
+      const sessionId = props && props.sessionId ? props.sessionId : "";
       if (!messageId) return null;
       const data = getCounts(messageId);
       const version = changed.Version() + "|" + messageId;
@@ -39,6 +41,9 @@ module.exports = plugin.defineWindow(function (ctx) {
             onPress: view.Handler(function () {
               data[emoji] = (data[emoji] || 0) + 1;
               changed.Fire();
+              try {
+                Server.RpcAsync("reactions", "react", { sessionID: sessionId, messageID: messageId, emoji: emoji });
+              } catch (e) {}
             }),
           });
         }));
