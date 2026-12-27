@@ -1,1 +1,49 @@
-"use strict";Object.defineProperties(exports,{__esModule:{value:!0},[Symbol.toStringTag]:{value:"Module"}});const p=require("@opencode/plugin/gui"),f=require("@opencode/plugin/rpc"),m={type:"object",properties:{event:{type:"string"},detail:{type:"string"}},required:["event"],additionalProperties:!1},v={type:"object",properties:{ok:{type:"boolean"}},required:["ok"],additionalProperties:!1},g=f.Rpc.define({id:"reactions",methods:{report:{input:m,output:v}},events:{}}),y=".ocreactions{margin-top:4px}.ocreactions-bar{display:flex;gap:4px;flex-wrap:wrap}.ocreactions-btn{border:1px solid var(--border, #ddd);background:transparent;border-radius:999px;padding:2px 6px;cursor:pointer;font-size:13px;line-height:1}.ocreactions-btn--active{background:var(--accent, #eee)}",S="0.1.0",i="data-ocreactions",h='[data-component="user-message"][data-timeline-part-id]',E='[data-component="text-part"]',A=["👍","❤️","😂","🎉","🚀"];function l(t){return"opencode-reactions:"+t}function d(t){try{const e=localStorage.getItem(l(t));return e?JSON.parse(e):{}}catch{return{}}}function O(t,e){try{localStorage.setItem(l(t),JSON.stringify(e))}catch{}}function x(t){const e=t.getAttribute("data-timeline-part-id");return e?e.split(":")[0]:null}function R(t){const e=t.querySelector('[data-slot="user-message-copy-wrapper"],[data-slot="text-part-copy-wrapper"]');return e||t.parentElement}function b(t,e){t.innerHTML="";const r=d(e),n=document.createElement("div");n.className="ocreactions-bar";for(const s of A){const c=r[s]||0,o=document.createElement("button");o.type="button",o.className="ocreactions-btn"+(c>0?" ocreactions-btn--active":""),o.textContent=s+(c>0?" "+c:""),o.addEventListener("click",a=>{a.preventDefault(),a.stopPropagation();const u=d(e);u[s]=(u[s]||0)+1,O(e,u),b(t,e)}),n.appendChild(o)}t.appendChild(n)}function T(t){const e=[];t.querySelectorAll(h).forEach(r=>e.push({el:r,kind:"user"})),t.querySelectorAll(E).forEach(r=>e.push({el:r,kind:"assistant"}));for(const{el:r}of e){if(r.getAttribute(i))continue;const n=x(r);if(!n)continue;const s=R(r);if(!s)continue;const c=document.createElement("div");c.className="ocreactions",c.setAttribute(i,n),b(c,n),s.appendChild(c),r.setAttribute(i,"1")}}const q=p.Plugin.define({setup(t){t.add(p.Style,y),console.log("[ocreactions] setup v='0.1.0' platform="+t.app.platform),((o,a)=>{t.client.rpc(g).report({event:o,detail:a}).catch(()=>{})})("setup","v="+S+" platform="+t.app.platform);const r=()=>document.querySelector('[data-slot="session-timeline-scroll"]'),n=()=>{const o=r();o&&T(o)},s=new MutationObserver(()=>n()),c=new MutationObserver(()=>{const o=r();o&&!o.getAttribute("data-ocreactions-observed")&&(o.setAttribute("data-ocreactions-observed","1"),s.observe(o,{childList:!0,subtree:!0}),n())});return c.observe(document.body,{childList:!0,subtree:!0}),n(),()=>{s.disconnect(),c.disconnect(),document.querySelectorAll("["+i+"]").forEach(o=>o.remove())}}});exports.default=q;
+'use strict';
+
+const plugin = require("@opencode/plugin");
+const uiBase = require("@opencode/ui");
+
+const ui = Object.create(uiBase);
+["col", "row", "box", "frame", "tooltip"].forEach(function (name) {
+  ui[name] = function (props, children) {
+    return uiBase[name](props, (children || []).filter(function (c) { return c !== null && c !== undefined && c !== false; }));
+  };
+});
+
+const QUICK = ["👍", "❤️", "😂", "🎉", "🚀"];
+const counts = new Map();
+
+function getCounts(messageId) {
+  if (!counts.has(messageId)) counts.set(messageId, {});
+  return counts.get(messageId);
+}
+
+module.exports = plugin.defineWindow(function (ctx) {
+  const changed = ctx.CreateSignal();
+
+  ctx.AddSlot({
+    id: "reactions",
+    at: "session.message.footer",
+    render: function (view, props) {
+      const messageId = props && props.messageId ? props.messageId : "";
+      if (!messageId) return null;
+      const data = getCounts(messageId);
+      const version = changed.Version() + "|" + messageId;
+      return view.Memo("reactions-" + messageId, version, function () {
+        return ui.row({ gap: 4, align: "center", py: 2 }, QUICK.map(function (emoji) {
+          const count = data[emoji] || 0;
+          return ui.button({
+            text: emoji + (count ? " " + count : ""),
+            size: "small",
+            variant: count ? "primary" : "ghost-muted",
+            onPress: view.Handler(function () {
+              data[emoji] = (data[emoji] || 0) + 1;
+              changed.Fire();
+            }),
+          });
+        }));
+      });
+    },
+  });
+});
+
