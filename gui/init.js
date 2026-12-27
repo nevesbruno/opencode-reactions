@@ -40,10 +40,10 @@ module.exports = plugin.defineWindow(function (ctx) {
           changed.Fire();
         });
         if (!isOpen) {
-          return ui.button({ text: "🙂+", size: "small", variant: "ghost-muted", onPress: toggle });
+          return ui.button({ text: "🙂+", size: "small", variant: "ghost-muted", w: 28, h: 24, px: 4, py: 2, onPress: toggle });
         }
-        return ui.row({ gap: 4, align: "center", py: 2 }, [
-          ui.button({ text: "🙂+", size: "small", variant: "ghost-muted", onPress: toggle }),
+        return ui.row({ gap: 4, align: "center", justify: "start", py: 2 }, [
+          ui.button({ text: "🙂+", size: "small", variant: "ghost-muted", w: 28, h: 24, px: 4, py: 2, onPress: toggle }),
         ].concat(QUICK.map(function (emoji) {
           const count = data[emoji] || 0;
           return ui.button({
