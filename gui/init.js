@@ -59,15 +59,11 @@ module.exports = plugin.defineWindow(function (ctx) {
             onPress: view.Handler(function () {
               data[emoji] = (data[emoji] || 0) + 1;
               changed.Fire();
-              try {
-                Server.RpcAsync("reactions", "reactions", { sessionID: sessionId, messageID: messageId, emoji: emoji });
-              } catch (e) {}
+              try { Server.RpcAsync("reactions", "reactions", { sessionID: sessionId, messageID: messageId, emoji: emoji }); } catch (e) {}
               if (sessionId && messageId) {
-                try {
-                  Server.RequestAsync("POST", "/session/" + encodeURIComponent(sessionId) + "/prompt_async", {
-                    parts: [{ type: "text", text: "[reação] " + emoji + " na mensagem " + messageId }]
-                  });
-                } catch (e) {}
+                const text = "[reação] " + emoji + " na mensagem " + messageId;
+                Promise.resolve(Server.RequestAsync("POST", "/api/session/" + encodeURIComponent(sessionId) + "/prompt", { text: text }))
+                  .catch(function () { try { Server.RpcAsync("reactions", "report", { event: "notify-failed", detail: sessionId + " " + messageId }); } catch (e) {} });
               }
             }),
           });
