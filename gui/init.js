@@ -10,9 +10,6 @@ const ui = Object.create(uiBase);
   };
 });
 
-const SVG = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><circle cx='8' cy='9' r='1.5' fill='currentColor'/><circle cx='16' cy='9' r='1.5' fill='currentColor'/><path d='M8 15 Q12 19 16 15'/><path d='M18 5 L22 5 M20 3 L20 7'/></svg>";
-const ICON_SRC = "data:image/svg+xml;utf8," + encodeURIComponent(SVG);
-
 const QUICK = ["👍", "❤️", "😂", "🎉", "🚀", "🔥", "✅", "❌", "💡"];
 const counts = new Map();
 const open = new Set();
@@ -42,14 +39,11 @@ module.exports = plugin.defineWindow(function (ctx) {
           else open.add(messageId);
           changed.Fire();
         });
-        const hackIcon = ui.box({ w: 28, h: 24 }, [
-          ui.image({ src: ICON_SRC, w: 20, h: 20 }),
-          ui.button({ text: "", w: 28, h: 24, opacity: 0, pin: { top: 0, left: 0 }, onPress: toggle }),
-        ]);
+        const toggleBtn = ui.button({ icon: "plus", size: "small", variant: "ghost-muted", w: 24, h: 24, onPress: toggle });
         if (!isOpen) {
-          return hackIcon;
+          return toggleBtn;
         }
-        return ui.row({ gap: 4, align: "center", justify: "start", py: 2, wrap: true }, [hackIcon].concat(QUICK.map(function (emoji) {
+        return ui.row({ gap: 4, align: "center", justify: "start", py: 2, wrap: true }, [toggleBtn].concat(QUICK.map(function (emoji) {
           const count = data[emoji] || 0;
           return ui.button({
             text: emoji + (count ? " " + count : ""),
