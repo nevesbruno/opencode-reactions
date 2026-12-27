@@ -1,6 +1,6 @@
 {
   "name": "opencode-reactions",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Emoji reactions under every message in OpenCode Desktop (local UI).",
   "license": "MIT",
   "type": "module",
