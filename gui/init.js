@@ -42,7 +42,7 @@ module.exports = plugin.defineWindow(function (ctx) {
               data[emoji] = (data[emoji] || 0) + 1;
               changed.Fire();
               try {
-                Server.RpcAsync("reactions", "react", { sessionID: sessionId, messageID: messageId, emoji: emoji });
+                Server.RpcAsync("reactions", "reactions", { sessionID: sessionId, messageID: messageId, emoji: emoji });
               } catch (e) {}
             }),
           });

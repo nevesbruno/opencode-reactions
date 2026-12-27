@@ -1,22 +1,36 @@
 import type { JsonSchema } from "effect"
 import { Rpc } from "@opencode/plugin/rpc"
 
-const input: JsonSchema.JsonSchema = {
+const reportInput: JsonSchema.JsonSchema = {
   type: "object",
   properties: { event: { type: "string" }, detail: { type: "string" } },
   required: ["event"],
   additionalProperties: false,
 }
-
+const reactInput: JsonSchema.JsonSchema = {
+  type: "object",
+  properties: { sessionID: { type: "string" }, messageID: { type: "string" }, emoji: { type: "string" } },
+  required: ["sessionID", "messageID", "emoji"],
+  additionalProperties: false,
+}
+const listInput: JsonSchema.JsonSchema = {
+  type: "object",
+  properties: { sessionID: { type: "string" }, messageID: { type: "string" } },
+  additionalProperties: false,
+}
 const output: JsonSchema.JsonSchema = {
   type: "object",
-  properties: { ok: { type: "boolean" } },
+  properties: { ok: { type: "boolean" }, reactions: {} },
   required: ["ok"],
-  additionalProperties: false,
+  additionalProperties: true,
 }
 
 export const Reactions = Rpc.define({
   id: "reactions",
-  methods: { report: { input, output } },
+  methods: {
+    report: { input: reportInput, output },
+    reactions: { input: reactInput, output },
+    list: { input: listInput, output },
+  },
   events: {},
 })
