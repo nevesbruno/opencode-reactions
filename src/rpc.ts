@@ -7,7 +7,7 @@ const reportInput: JsonSchema.JsonSchema = {
   required: ["event"],
   additionalProperties: false,
 }
-const reactInput: JsonSchema.JsonSchema = {
+const reactionsInput: JsonSchema.JsonSchema = {
   type: "object",
   properties: { sessionID: { type: "string" }, messageID: { type: "string" }, emoji: { type: "string" } },
   required: ["sessionID", "messageID", "emoji"],
@@ -29,7 +29,7 @@ export const Reactions = Rpc.define({
   id: "reactions",
   methods: {
     report: { input: reportInput, output },
-    reactions: { input: reactInput, output },
+    reactions: { input: reactionsInput, output },
     list: { input: listInput, output },
   },
   events: {},
