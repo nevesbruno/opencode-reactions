@@ -1,0 +1,4 @@
+.ocreactions { margin-top: 4px; }
+.ocreactions-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+.ocreactions-btn { border: 1px solid var(--border, #ddd); background: transparent; border-radius: 999px; padding: 2px 6px; cursor: pointer; font-size: 13px; line-height: 1; }
+.ocreactions-btn--active { background: var(--accent, #eee); }
