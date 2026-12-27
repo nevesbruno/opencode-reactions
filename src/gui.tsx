@@ -84,6 +84,7 @@ function inject(root: Element) {
 export default Plugin.define({
   setup(ctx) {
     ctx.add(Style, css)
+    console.log("[ocreactions] setup v='0.1.0' platform=" + ctx.app.platform)
 
     const report = (event: string, detail?: string) => {
       void ctx.client.rpc(Reactions).report({ event, detail }).catch(() => {})
