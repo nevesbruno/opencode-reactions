@@ -13,6 +13,7 @@ const ui = Object.create(uiBase);
 const QUICK = ["👍", "❤️", "😂", "🎉", "🚀", "🔥", "✅", "❌", "💡"];
 const counts = new Map();
 const open = new Set();
+const loaded = new Set();
 
 function getCounts(messageId) {
   if (!counts.has(messageId)) counts.set(messageId, {});
@@ -30,6 +31,22 @@ module.exports = plugin.defineWindow(function (ctx) {
       const messageId = props && props.messageId ? props.messageId : "";
       const sessionId = props && props.sessionId ? props.sessionId : "";
       if (!messageId) return null;
+      if (sessionId && !loaded.has(sessionId)) {
+        loaded.add(sessionId);
+        Promise.resolve(Server.RpcAsync("reactions", "list", { sessionID: sessionId }))
+          .then(function (res) {
+            const data = (res && (res.json || res.data || res)) || {};
+            const reactions = data.reactions || data;
+            if (reactions && typeof reactions === "object") {
+              Object.keys(reactions).forEach(function (mid) {
+                const m = reactions[mid];
+                if (m && typeof m === "object") counts.set(mid, Object.assign({}, getCounts(mid), m));
+              });
+              changed.Fire();
+            }
+          })
+          .catch(function () {});
+      }
       const data = getCounts(messageId);
       const isOpen = open.has(messageId);
       const version = changed.Version() + "|" + messageId + "|" + (isOpen ? "1" : "0");
