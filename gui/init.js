@@ -122,8 +122,8 @@ module.exports = plugin.defineWindow(function (ctx) {
         const cat = CATEGORIES[activeCat] || CATEGORIES[0];
         const results = searching ? emojiSearch.search(query, CATEGORIES, SEARCH_INDEX) : null;
         const list = searching ? (results || []) : ((cat && cat.emojis) || []);
-        const cols = 4;
-        const cell = 68;
+        const cols = 6;
+        const cell = 44;
         const rows = [];
         for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
 
@@ -146,9 +146,9 @@ module.exports = plugin.defineWindow(function (ctx) {
             label: labelPrefix + emoji + (count ? " (" + count + ")" : ""),
             onPress: view.Handler(function () { sendReaction(sessionId, messageId, emoji); }),
           }, [
-            ui.text(emoji, { key: cellKey + "-glyph", size: 28 }),
-            count > 0 ? ui.box({ key: cellKey + "-badge", pin: { top: 2, right: 4 }, px: 4, py: 0, radius: 8, fill: "surface-3", border: "border-weak", borderWidth: 1 }, [
-              ui.text(String(count), { key: cellKey + "-count", size: 10, color: "text-weak" }),
+            ui.text(emoji, { key: cellKey + "-glyph", size: 24 }),
+            count > 0 ? ui.box({ key: cellKey + "-badge", pin: { top: 1, right: 2 }, px: 3, py: 0, radius: 7, fill: "surface-3", border: "border-weak", borderWidth: 1 }, [
+              ui.text(String(count), { key: cellKey + "-count", size: 9, color: "text-weak" }),
             ]) : null,
           ]);
         }
@@ -192,10 +192,10 @@ module.exports = plugin.defineWindow(function (ctx) {
             key: "cat-" + c.id,
             text: c.icon,
             w: 30,
-            h: 30,
+            h: 28,
             px: 0,
             py: 0,
-            radius: 8,
+            radius: 7,
             variant: selected ? "secondary" : "ghost-muted",
             label: "Categoria: " + c.label,
             onPress: view.Handler(function () {
@@ -207,7 +207,9 @@ module.exports = plugin.defineWindow(function (ctx) {
         });
 
         const categories = !searching
-          ? ui.row({ key: "cats", gap: 2, align: "center", justify: "start", w: 288 }, catButtons)
+          ? ui.box({ key: "cats-rail", w: 288, px: 2, py: 2, radius: 10, fill: "surface-2" }, [
+              ui.row({ key: "cats", gap: 1, align: "center", justify: "start" }, catButtons),
+            ])
           : null;
 
         const status = searching
@@ -224,9 +226,9 @@ module.exports = plugin.defineWindow(function (ctx) {
           ? ui.virtualList({
               key: "grid-" + (searching ? "search" : cat.id),
               w: 288,
-              h: 320,
+              h: 288,
               count: rows.length,
-              estimatedRowHeight: 72,
+              estimatedRowHeight: 48,
               gap: 4,
               version: version,
               rowKey: function (index) {
@@ -239,14 +241,14 @@ module.exports = plugin.defineWindow(function (ctx) {
                 }));
               },
             })
-          : ui.box({ key: "empty", w: 288, h: 320, align: "center", justify: "center" }, [
+          : ui.box({ key: "empty", w: 288, h: 288, align: "center", justify: "center" }, [
               ui.text("Tente outro nome, categoria ou termo.", { key: "empty-hint", size: 11, color: "text-muted" }),
             ]);
 
         return ui.box({ pad: 8, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 12, w: 304 }, [
           ui.col({ gap: 8 }, [
             ui.field({
-              key: "search",
+              key: "reactions-search",
               editor: searchEditor,
               placeholder: "Buscar emoji (ex.: coração, cat, :smile)",
               label: "Buscar emoji",
