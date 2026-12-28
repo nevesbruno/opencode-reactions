@@ -162,13 +162,13 @@ module.exports = plugin.defineWindow(function (ctx) {
             });
           } catch (e) {}
         });
-        return ui.box({ key: anchorKey, w: 28, h: 28, align: "center", justify: "center" }, [
-          ui.image({ key: anchorKey + "-icon", src: iconSrc, w: 20, h: 20 }),
+        return ui.box({ key: anchorKey, w: 32, h: 32, align: "center", justify: "center" }, [
+          ui.image({ key: anchorKey + "-icon", src: iconSrc, w: 24, h: 24 }),
           ui.button({
             key: triggerKey,
             text: " ",
-            w: 28,
-            h: 28,
+            w: 32,
+            h: 32,
             opacity: 0.01,
             pin: { top: 0, left: 0 },
             onPress: toggle,
