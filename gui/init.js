@@ -20,6 +20,13 @@ function getCounts(messageId) {
   return counts.get(messageId);
 }
 
+function copyText(text) {
+  try {
+    if (navigator && navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+  } catch (e) {}
+  return Promise.reject(new Error("clipboard unavailable"));
+}
+
 module.exports = plugin.defineWindow(function (ctx) {
   const Server = ctx.GetService("Server");
   const changed = ctx.CreateSignal();
@@ -80,33 +87,34 @@ module.exports = plugin.defineWindow(function (ctx) {
               if (sessionId && messageId) {
                 const text = "[reação] " + emoji + " na mensagem " + messageId;
                 const sid = encodeURIComponent(sessionId);
-                const tryPrompt = function () {
-                  return Promise.resolve(Server.RequestAsync("POST", "/session/" + sid + "/prompt", { text: text }))
-                    .then(function (res) {
-                      if (res && (res.ok === false || (res.status && res.status >= 400))) throw new Error("status=" + res.status);
-                      return res;
-                    });
+                const trace = { sessionID: sessionId, messageID: messageId, emoji: emoji, text: text, attempts: [] };
+                const attempt = function (name, fn) {
+                  return Promise.resolve(fn()).then(function (res) {
+                    const status = res && (res.status || res.code || (res.ok === false ? "not-ok" : "ok"));
+                    trace.attempts.push({ name: name, status: status });
+                    if (res && (res.ok === false || (res.status && res.status >= 400))) throw new Error(name + " status=" + res.status);
+                    return { name: name, res: res };
+                  }).catch(function (err) {
+                    trace.attempts.push({ name: name, error: String(err && (err.message || err)) });
+                    throw err;
+                  });
                 };
-                const tryAsync = function () {
-                  return Promise.resolve(Server.RequestAsync("POST", "/session/" + sid + "/prompt_async", { parts: [{ type: "text", text: text }] }))
-                    .then(function (res) {
-                      if (res && (res.ok === false || (res.status && res.status >= 400))) throw new Error("status=" + res.status);
-                      return res;
-                    });
-                };
-                const tryMessage = function () {
-                  return Promise.resolve(Server.RequestAsync("POST", "/session/" + sid + "/message", { parts: [{ type: "text", text: text }] }))
-                    .then(function (res) {
-                      if (res && (res.ok === false || (res.status && res.status >= 400))) throw new Error("status=" + res.status);
-                      return res;
-                    });
-                };
-                tryPrompt().catch(tryAsync).catch(tryMessage).then(function () {
-                  try { ctx.toast.show({ title: "Reação enviada", description: emoji }); } catch (e) {}
+                const p = attempt("prompt", function () { return Server.RequestAsync("POST", "/session/" + sid + "/prompt", { text: text }); })
+                  .catch(function () { return attempt("prompt_async", function () { return Server.RequestAsync("POST", "/session/" + sid + "/prompt_async", { parts: [{ type: "text", text: text }] }); }); })
+                  .catch(function () { return attempt("message", function () { return Server.RequestAsync("POST", "/session/" + sid + "/message", { parts: [{ type: "text", text: text }] }); }); });
+
+                p.then(function (ok) {
+                  trace.ok = true;
+                  trace.used = ok && ok.name;
+                  const t = JSON.stringify(trace, null, 2);
+                  try { ctx.toast.show({ title: "Reação enviada", description: emoji + " · " + (trace.used || ""), actions: [{ label: "Copiar", run: function () { copyText(t); } }] }); } catch (e) {}
+                  try { Server.RpcAsync("reactions", "report", { event: "notify-ok", detail: t }); } catch (e) {}
                 }).catch(function (err) {
-                  const detail = String(err && (err.message || err));
-                  try { ctx.toast.show({ variant: "error", title: "Reação não enviada", description: detail }); } catch (e) {}
-                  try { Server.RpcAsync("reactions", "report", { event: "notify-failed", detail: detail }); } catch (e) {}
+                  trace.ok = false;
+                  trace.error = String(err && (err.message || err));
+                  const t = JSON.stringify(trace, null, 2);
+                  try { ctx.toast.show({ variant: "error", title: "Reação não enviada", description: trace.error, actions: [{ label: "Copiar", run: function () { copyText(t); } }] }); } catch (e) {}
+                  try { Server.RpcAsync("reactions", "report", { event: "notify-failed", detail: t }); } catch (e) {}
                 });
               }
             }),
