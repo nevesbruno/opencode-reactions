@@ -42,7 +42,7 @@ function copyText(text) {
 
 function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
   if (!sessionId || !messageId) return;
-  const text = "[reação] " + emoji + " na mensagem " + messageId + "\nO usuário reagiu com " + emoji + ". É um gesto espontâneo, não um pedido de resposta. Se houver algo natural a dizer, uma frase curta no tom do emoji (comemorar, agradecer, acolher) basta; se não houver, ficar em silêncio também é válido. Fórmulas fixas como \"Registrado: ...\" soam artificiais.";
+  const text = "[reação] " + emoji + " na mensagem " + messageId + "\nO usuário reagiu com " + emoji + ". É um gesto espontâneo, não um pedido de resposta. Se houver algo natural a dizer, uma frase curta no tom do emoji basta; se não, silêncio é válido. Reagir em sequência depois de uma resposta com reação tende a virar loop; nesse caso, silêncio é a melhor escolha.";
   const sid = encodeURIComponent(sessionId);
   const trace = { sessionID: sessionId, messageID: messageId, emoji: emoji, text: text, attempts: [] };
   const attempt = function (name, fn) {
