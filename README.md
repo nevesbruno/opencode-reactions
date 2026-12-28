@@ -4,21 +4,23 @@ Plugin do OpenCode Desktop para reagir com emojis às mensagens do assistente e 
 
 ## O que faz
 
-- Adiciona o ícone 🙂+ no rodapé das mensagens do assistente. Ao clicar, abre a barra com 👍 ❤️ 😂 🎉 🚀 🔥 ✅ ❌ 💡.
+- Adiciona o ícone próprio 🙂+ no rodapé das mensagens do assistente, com variantes clara e escura.
+- Ao clicar, abre um popover com o picker completo: 1.923 emojis únicos em 9 categorias, linha "Mais usadas" (👍 ❤️ 😂 🎉 🔥 👀 🚀 ✅), busca ao vivo em português e inglês (sem exigir acento, em todos os emojis), grade virtualizada e rolagem.
 - Mostra a contagem de reações por mensagem.
 - Salva as reações no servidor, em `reactions.json`, e recarrega os dados ao reabrir o app.
 - Avisa o agente na hora usando `POST /api/session/{sessionID}/synthetic`. A entrada é do tipo `synthetic`, acorda o agente e não aparece como mensagem de usuário no chat.
 - Mostra um toast com o resultado do envio, botão **Copiar** e trace JSON com as tentativas.
 
-Texto recebido pelo agente:
+## Texto recebido pelo agente
 
 ```
-[reação] <emoji> na mensagem <messageID>
+[reação] 🔥 na mensagem <messageID>
+O usuário reagiu com 🔥. É um gesto espontâneo, não um pedido de resposta. Se houver algo natural a dizer, uma frase curta no tom do emoji (comemorar, agradecer, acolher) basta; se não houver, ficar em silêncio também é válido. Fórmulas fixas como "Registrado: ..." soam artificiais.
 ```
 
 ## Requisitos
 
-- OpenCode Desktop 2.4.x com suporte ao endpoint `/api/session/{sessionID}/synthetic`.
+- OpenCode Desktop com suporte a plugins Psychoscript (`plugin.toml`) e ao endpoint `/api/session/{sessionID}/synthetic`.
 
 ## Instalação
 
@@ -44,7 +46,7 @@ Feche e abra o OpenCode Desktop por completo para carregar o plugin.
 
 1. Envie uma mensagem e aguarde a resposta do assistente.
 2. Clique no ícone 🙂+ abaixo da mensagem.
-3. Clique em um emoji para registrar a reação.
+3. Escolha um emoji nas sugestões, navegue pelas categorias ou use a busca. Clicar no emoji registra a reação e fecha o popover.
 
 O agente recebe o aviso na hora e o toast confirma o envio. Se a notificação falhar, o toast exibe o erro e o trace para cópia.
 
@@ -57,7 +59,12 @@ npm run build
 
 Arquivos principais:
 
-- `gui/init.js`: interface, botão, seletor de emojis, hidratação e notificação.
+- `gui/init.js`: interface, botão, popover, picker de emojis, hidratação e notificação.
+- `gui/icon.js`: ícone 🙂+ com variantes clara e escura.
+- `gui/assets/`: SVGs do ícone (claro e escuro).
+- `gui/emoji-data.js`: dataset vendorizado de emojis (gerado a partir de emojibase-data v18, licenças MIT e Unicode).
+- `gui/emoji-search.js`: busca e filtragem de emojis.
+- `gui/package.json`: marca o pacote da GUI como CommonJS.
 - `src/index.ts`: plugin de servidor, RPC e persistência em `reactions.json`.
 - `src/rpc.ts`: contrato RPC (`report`, `reactions`, `list`).
 - `plugin.toml`: manifesto, entrypoint e capabilities (`server-rpc`, `server-write`).
