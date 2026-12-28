@@ -37,7 +37,7 @@ function copyText(text) {
 
 function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
   if (!sessionId || !messageId) return;
-  const text = "[reação] " + emoji + " na mensagem " + messageId;
+  const text = "[reação] " + emoji + " na mensagem " + messageId + "\nAnalise a intenção: se pedir resposta, responda de acordo; se for apenas feedback, absorva o sentimento do usuário e não se estenda.";
   const sid = encodeURIComponent(sessionId);
   const trace = { sessionID: sessionId, messageID: messageId, emoji: emoji, text: text, attempts: [] };
   const attempt = function (name, fn) {
