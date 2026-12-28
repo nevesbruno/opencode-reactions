@@ -5,4 +5,4 @@ contract = "1.22"
 license = "MIT"
 entry = "gui/init.js"
 description = "Emoji reactions under every message."
-capabilities = ["server-rpc"]
+capabilities = ["server-rpc", "server-write"]
