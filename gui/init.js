@@ -101,9 +101,9 @@ module.exports = plugin.defineWindow(function (ctx) {
                 };
                 const p = attempt("prompt", function () { return Server.RequestAsync("POST", "/session/" + sid + "/prompt", { text: text }); })
                   .catch(function () { return attempt("api/prompt", function () { return Server.RequestAsync("POST", "/api/session/" + sid + "/prompt", { text: text }); }); })
-                  .catch(function () { return attempt("prompt_async", function () { return Server.RequestAsync("POST", "/session/" + sid + "/prompt_async", { parts: [{ type: "text", text: text }] }); }); })
-                  .catch(function () { return attempt("api/prompt_async", function () { return Server.RequestAsync("POST", "/api/session/" + sid + "/prompt_async", { parts: [{ type: "text", text: text }] }); }); })
-                  .catch(function () { return attempt("message", function () { return Server.RequestAsync("POST", "/session/" + sid + "/message", { parts: [{ type: "text", text: text }] }); }); });
+                  .catch(function () { return attempt("prompt_async", function () { return Server.RequestAsync("POST", "/session/" + sid + "/prompt_async", { parts: [{ type: "text", text: text, synthetic: true }] }); }); })
+                  .catch(function () { return attempt("api/prompt_async", function () { return Server.RequestAsync("POST", "/api/session/" + sid + "/prompt_async", { parts: [{ type: "text", text: text, synthetic: true }] }); }); })
+                  .catch(function () { return attempt("message", function () { return Server.RequestAsync("POST", "/session/" + sid + "/message", { parts: [{ type: "text", text: text, synthetic: true }] }); }); });
 
                 p.then(function (ok) {
                   trace.ok = true;
