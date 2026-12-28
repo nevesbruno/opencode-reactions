@@ -1,8 +1,9 @@
-'use strict';
+"use strict";
 
 const plugin = require("@opencode/plugin");
 const uiBase = require("@opencode/ui");
 const icons = require("./icon");
+const emojiData = require("./emoji-data");
 
 const ui = Object.create(uiBase);
 ["col", "row", "box", "frame", "tooltip"].forEach(function (name) {
@@ -11,9 +12,16 @@ const ui = Object.create(uiBase);
   };
 });
 
-const QUICK = ["👍", "❤️", "😂", "🎉", "🚀", "🔥", "✅", "❌", "💡"];
+const CATEGORIES = emojiData.categories;
+const KNOWN = new Set();
+CATEGORIES.forEach(function (cat) {
+  (cat.emojis || []).forEach(function (e) { KNOWN.add(e); });
+});
+
 const counts = new Map();
 const loaded = new Set();
+let activeCat = 0;
+let activeMsg = null;
 
 function getCounts(messageId) {
   if (!counts.has(messageId)) counts.set(messageId, {});
@@ -83,39 +91,71 @@ module.exports = plugin.defineWindow(function (ctx) {
   ctx.AddPopover({
     id: "reactions-picker",
     title: "Reagir",
-    width: 244,
+    width: 320,
     render: function (view, props) {
       const d = (props && props.data) || {};
       const messageId = d.messageId || "";
       const sessionId = d.sessionId || "";
-      const version = changed.Version() + "|" + messageId;
+      if (activeMsg !== messageId) {
+        activeMsg = messageId;
+        activeCat = 0;
+      }
+      const version = changed.Version() + "|" + messageId + "|" + activeCat;
       return view.Memo("reactions-picker-" + messageId, version, function () {
         const data = getCounts(messageId);
+        const cat = CATEGORIES[activeCat] || CATEGORIES[0];
+        const catButtons = CATEGORIES.map(function (c, i) {
+          const selected = i === activeCat;
+          return ui.button({
+            key: "cat-" + c.id,
+            text: c.icon,
+            w: 30,
+            h: 30,
+            px: 0,
+            py: 0,
+            radius: 8,
+            variant: selected ? "secondary" : "ghost-muted",
+            label: c.label,
+            onPress: view.Handler(function () {
+              activeCat = i;
+              changed.Fire();
+            }),
+          });
+        });
+
+        const list = cat.emojis || [];
         const rows = [];
-        for (let i = 0; i < QUICK.length; i += 5) rows.push(QUICK.slice(i, i + 5));
-        return ui.box({ pad: 8, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 12 }, [
-          ui.col({ gap: 4 }, rows.map(function (row, ri) {
-            return ui.row({ key: "rr-" + ri, gap: 4, align: "center", justify: "start" }, row.map(function (emoji) {
-              const count = data[emoji] || 0;
-              const cellKey = "reaction-" + messageId + "-" + emoji;
-              return ui.box({ key: cellKey + "-wrap", w: 40, h: 40 }, [
-                ui.button({
-                  key: cellKey,
-                  text: emoji,
-                  w: 40,
-                  h: 40,
-                  px: 0,
-                  py: 0,
-                  radius: 10,
-                  variant: count ? "ghost" : "ghost-muted",
-                  label: "Reagir com " + emoji + (count ? " (" + count + ")" : ""),
-                  onPress: view.Handler(function () { sendReaction(sessionId, messageId, emoji); }) }),
-                count > 0 ? ui.box({ key: cellKey + "-badge", pin: { top: 1, right: 2 }, px: 4, py: 0, radius: 8, fill: "surface-3", border: "border-weak", borderWidth: 1 }, [
-                  ui.text(String(count), { key: cellKey + "-count", size: 10, color: "text-weak" }),
-                ]) : null,
-              ]);
-            }));
-          })),
+        for (let i = 0; i < list.length; i += 6) rows.push(list.slice(i, i + 6));
+
+        return ui.box({ pad: 8, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 12, w: 304 }, [
+          ui.col({ gap: 8 }, [
+            ui.row({ key: "cats", gap: 2, align: "center", justify: "start" }, catButtons),
+            ui.box({ key: "grid-scroll", scrollY: true, maxH: 320, w: 288 }, [
+              ui.col({ key: "grid-" + cat.id, gap: 4 }, rows.map(function (row, ri) {
+                return ui.row({ key: "gr-" + cat.id + "-" + ri, gap: 4, align: "center", justify: "start" }, row.map(function (emoji) {
+                  const count = data[emoji] || 0;
+                  const cellKey = "reaction-" + messageId + "-" + activeCat + "-" + emoji;
+                  return ui.box({ key: cellKey + "-wrap", w: 44, h: 44 }, [
+                    ui.button({
+                      key: cellKey,
+                      text: emoji,
+                      w: 44,
+                      h: 44,
+                      px: 0,
+                      py: 0,
+                      radius: 10,
+                      variant: count ? "ghost" : "ghost-muted",
+                      label: "Reagir com " + emoji + (count ? " (" + count + ")" : ""),
+                      onPress: view.Handler(function () { sendReaction(sessionId, messageId, emoji); }),
+                    }),
+                    count > 0 ? ui.box({ key: cellKey + "-badge", pin: { top: 1, right: 2 }, px: 4, py: 0, radius: 8, fill: "surface-3", border: "border-weak", borderWidth: 1 }, [
+                      ui.text(String(count), { key: cellKey + "-count", size: 10, color: "text-weak" }),
+                    ]) : null,
+                  ]);
+                }));
+              })),
+            ]),
+          ]),
         ]);
       });
     },
