@@ -93,7 +93,7 @@ module.exports = plugin.defineWindow(function (ctx) {
         const data = getCounts(messageId);
         const rows = [];
         for (let i = 0; i < QUICK.length; i += 5) rows.push(QUICK.slice(i, i + 5));
-        return ui.box({ p: 8, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 12 }, [
+        return ui.box({ pad: 8, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 12 }, [
           ui.col({ gap: 4 }, rows.map(function (row, ri) {
             return ui.row({ key: "rr-" + ri, gap: 4, align: "center", justify: "start" }, row.map(function (emoji) {
               const count = data[emoji] || 0;
@@ -108,12 +108,10 @@ module.exports = plugin.defineWindow(function (ctx) {
                   py: 0,
                   radius: 10,
                   variant: count ? "ghost" : "ghost-muted",
-                  focusable: true,
                   label: "Reagir com " + emoji + (count ? " (" + count + ")" : ""),
-                  onPress: view.Handler(function () { sendReaction(sessionId, messageId, emoji); }),
-                }),
+                  onPress: view.Handler(function () { sendReaction(sessionId, messageId, emoji); }) }),
                 count > 0 ? ui.box({ key: cellKey + "-badge", pin: { top: 1, right: 2 }, px: 4, py: 0, radius: 8, fill: "surface-3", border: "border-weak", borderWidth: 1 }, [
-                  ui.text({ key: cellKey + "-count", text: String(count), size: "xsmall", tone: "muted" }),
+                  ui.text(String(count), { key: cellKey + "-count", size: 10, color: "text-weak" }),
                 ]) : null,
               ]);
             }));
@@ -174,9 +172,7 @@ module.exports = plugin.defineWindow(function (ctx) {
             opacity: 0.01,
             pin: { top: 0, left: 0 },
             onPress: toggle,
-            label: "Reagir à mensagem",
-            focusable: true,
-          }),
+            label: "Reagir à mensagem" }),
         ]);
       });
     },
