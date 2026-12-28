@@ -80,13 +80,33 @@ module.exports = plugin.defineWindow(function (ctx) {
               if (sessionId && messageId) {
                 const text = "[reação] " + emoji + " na mensagem " + messageId;
                 const sid = encodeURIComponent(sessionId);
-                const p1 = Server.RequestAsync("POST", "/session/" + sid + "/prompt", { text: text });
-                Promise.resolve(p1).catch(function () {
-                  return Server.RequestAsync("POST", "/session/" + sid + "/prompt_async", { parts: [{ type: "text", text: text }] });
-                }).catch(function () {
-                  return Server.RequestAsync("POST", "/session/" + sid + "/message", { parts: [{ type: "text", text: text }] });
+                const tryPrompt = function () {
+                  return Promise.resolve(Server.RequestAsync("POST", "/session/" + sid + "/prompt", { text: text }))
+                    .then(function (res) {
+                      if (res && (res.ok === false || (res.status && res.status >= 400))) throw new Error("status=" + res.status);
+                      return res;
+                    });
+                };
+                const tryAsync = function () {
+                  return Promise.resolve(Server.RequestAsync("POST", "/session/" + sid + "/prompt_async", { parts: [{ type: "text", text: text }] }))
+                    .then(function (res) {
+                      if (res && (res.ok === false || (res.status && res.status >= 400))) throw new Error("status=" + res.status);
+                      return res;
+                    });
+                };
+                const tryMessage = function () {
+                  return Promise.resolve(Server.RequestAsync("POST", "/session/" + sid + "/message", { parts: [{ type: "text", text: text }] }))
+                    .then(function (res) {
+                      if (res && (res.ok === false || (res.status && res.status >= 400))) throw new Error("status=" + res.status);
+                      return res;
+                    });
+                };
+                tryPrompt().catch(tryAsync).catch(tryMessage).then(function () {
+                  try { ctx.toast.show({ title: "Reação enviada", description: emoji }); } catch (e) {}
                 }).catch(function (err) {
-                  try { Server.RpcAsync("reactions", "report", { event: "notify-failed", detail: String(err) }); } catch (e) {}
+                  const detail = String(err && (err.message || err));
+                  try { ctx.toast.show({ variant: "error", title: "Reação não enviada", description: detail }); } catch (e) {}
+                  try { Server.RpcAsync("reactions", "report", { event: "notify-failed", detail: detail }); } catch (e) {}
                 });
               }
             }),
