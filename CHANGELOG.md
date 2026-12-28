@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.1] - 2026-12-28
+
+### Changed
+- Prompt do aviso synthetic enxuto e com orientação contra loop de respostas a reações (silêncio quando reações em sequência)
+- README atualizado com o novo texto do aviso de reação
+
 ## [0.4.0] - 2026-12-28
 
 ### Added
