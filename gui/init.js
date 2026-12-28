@@ -20,6 +20,9 @@ CATEGORIES.forEach(function (cat) {
   (cat.emojis || []).forEach(function (e) { KNOWN.add(e); });
 });
 
+// Mais usadas (ordem): 👍 domina (~30% Slack 2020), ❤️ ~8%, 😂 ~6%; resto alinhado a GitHub/Slack top.
+const SUGGESTIONS = ["👍", "❤️", "😂", "🎉", "🔥", "👀", "🚀", "✅"];
+
 const counts = new Map();
 const loaded = new Set();
 let activeCat = 0;
@@ -119,8 +122,69 @@ module.exports = plugin.defineWindow(function (ctx) {
         const cat = CATEGORIES[activeCat] || CATEGORIES[0];
         const results = searching ? emojiSearch.search(query, CATEGORIES, SEARCH_INDEX) : null;
         const list = searching ? (results || []) : ((cat && cat.emojis) || []);
+        const cols = 4;
+        const cell = 68;
         const rows = [];
-        for (let i = 0; i < list.length; i += 6) rows.push(list.slice(i, i + 6));
+        for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
+
+        function emojiCell(emoji, keyBase, labelPrefix) {
+          const count = data[emoji] || 0;
+          const cellKey = keyBase + "-" + emoji;
+          return ui.box({
+            key: cellKey,
+            w: cell,
+            h: cell,
+            align: "center",
+            justify: "center",
+            radius: 10,
+            fill: count ? "surface-2" : undefined,
+            hover: "surface-3",
+            press: "surface-4",
+            role: "button",
+            focusable: true,
+            cursor: "pointer",
+            label: labelPrefix + emoji + (count ? " (" + count + ")" : ""),
+            onPress: view.Handler(function () { sendReaction(sessionId, messageId, emoji); }),
+          }, [
+            ui.text(emoji, { key: cellKey + "-glyph", size: 28 }),
+            count > 0 ? ui.box({ key: cellKey + "-badge", pin: { top: 2, right: 4 }, px: 4, py: 0, radius: 8, fill: "surface-3", border: "border-weak", borderWidth: 1 }, [
+              ui.text(String(count), { key: cellKey + "-count", size: 10, color: "text-weak" }),
+            ]) : null,
+          ]);
+        }
+
+        const suggestionCells = SUGGESTIONS.map(function (emoji) {
+          const count = data[emoji] || 0;
+          const cellKey = "suggestion-" + messageId + "-" + emoji;
+          return ui.box({
+            key: cellKey,
+            w: 34,
+            h: 34,
+            align: "center",
+            justify: "center",
+            radius: 8,
+            fill: count ? "surface-2" : undefined,
+            hover: "surface-3",
+            press: "surface-4",
+            role: "button",
+            focusable: true,
+            cursor: "pointer",
+            label: "Reagir com " + emoji + " (sugestão)" + (count ? " (" + count + ")" : ""),
+            onPress: view.Handler(function () { sendReaction(sessionId, messageId, emoji); }),
+          }, [
+            ui.text(emoji, { key: cellKey + "-glyph", size: 22 }),
+            count > 0 ? ui.box({ key: cellKey + "-badge", pin: { top: 0, right: 0 }, px: 3, py: 0, radius: 7, fill: "surface-3", border: "border-weak", borderWidth: 1 }, [
+              ui.text(String(count), { key: cellKey + "-count", size: 9, color: "text-weak" }),
+            ]) : null,
+          ]);
+        });
+
+        const suggestions = !searching
+          ? ui.col({ key: "suggestions", gap: 4 }, [
+              ui.text("Mais usadas", { key: "suggestions-label", size: 10, color: "text-muted" }),
+              ui.row({ key: "suggestions-row", gap: 2, align: "center", justify: "start", w: 288 }, suggestionCells),
+            ])
+          : null;
 
         const catButtons = CATEGORIES.map(function (c, i) {
           const selected = !searching && i === activeCat;
@@ -133,7 +197,7 @@ module.exports = plugin.defineWindow(function (ctx) {
             py: 0,
             radius: 8,
             variant: selected ? "secondary" : "ghost-muted",
-            label: c.label,
+            label: "Categoria: " + c.label,
             onPress: view.Handler(function () {
               activeCat = i;
               clearSearch();
@@ -141,6 +205,10 @@ module.exports = plugin.defineWindow(function (ctx) {
             }),
           });
         });
+
+        const categories = !searching
+          ? ui.row({ key: "cats", gap: 2, align: "center", justify: "start", w: 288 }, catButtons)
+          : null;
 
         const status = searching
           ? ui.row({ key: "search-status", gap: 6, align: "center", justify: "between", w: 288 }, [
@@ -156,9 +224,9 @@ module.exports = plugin.defineWindow(function (ctx) {
           ? ui.virtualList({
               key: "grid-" + (searching ? "search" : cat.id),
               w: 288,
-              h: 272,
+              h: 320,
               count: rows.length,
-              estimatedRowHeight: 48,
+              estimatedRowHeight: 72,
               gap: 4,
               version: version,
               rowKey: function (index) {
@@ -166,30 +234,12 @@ module.exports = plugin.defineWindow(function (ctx) {
               },
               renderRow: function (index) {
                 const row = rows[index] || [];
-                return ui.row({ key: "gr-" + (searching ? "s" : cat.id) + "-" + index, gap: 4, align: "center", justify: "start", h: 44 }, row.map(function (emoji) {
-                  const count = data[emoji] || 0;
-                  const cellKey = "reaction-" + messageId + "-" + (searching ? "s" : String(activeCat)) + "-" + index + "-" + emoji;
-                  return ui.box({ key: cellKey + "-wrap", w: 44, h: 44 }, [
-                    ui.button({
-                      key: cellKey,
-                      text: emoji,
-                      w: 44,
-                      h: 44,
-                      px: 0,
-                      py: 0,
-                      radius: 10,
-                      variant: count ? "ghost" : "ghost-muted",
-                      label: "Reagir com " + emoji + (count ? " (" + count + ")" : ""),
-                      onPress: view.Handler(function () { sendReaction(sessionId, messageId, emoji); }),
-                    }),
-                    count > 0 ? ui.box({ key: cellKey + "-badge", pin: { top: 1, right: 2 }, px: 4, py: 0, radius: 8, fill: "surface-3", border: "border-weak", borderWidth: 1 }, [
-                      ui.text(String(count), { key: cellKey + "-count", size: 10, color: "text-weak" }),
-                    ]) : null,
-                  ]);
+                return ui.row({ key: "gr-" + (searching ? "s" : cat.id) + "-" + index, gap: 4, align: "center", justify: "start", h: cell }, row.map(function (emoji) {
+                  return emojiCell(emoji, "reaction-" + messageId + "-" + (searching ? "s" : String(activeCat)) + "-" + index, "Reagir com ");
                 }));
               },
             })
-          : ui.box({ key: "empty", w: 288, h: 272, align: "center", justify: "center" }, [
+          : ui.box({ key: "empty", w: 288, h: 320, align: "center", justify: "center" }, [
               ui.text("Tente outro nome, categoria ou termo.", { key: "empty-hint", size: 11, color: "text-muted" }),
             ]);
 
@@ -205,7 +255,8 @@ module.exports = plugin.defineWindow(function (ctx) {
               icon: "magnifying-glass",
               w: 288,
             }),
-            ui.row({ key: "cats", gap: 2, align: "center", justify: "start" }, catButtons),
+            suggestions,
+            categories,
             status,
             grid,
           ].filter(Boolean)),
