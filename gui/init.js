@@ -4,6 +4,7 @@ const plugin = require("@opencode/plugin");
 const uiBase = require("@opencode/ui");
 const icons = require("./icon");
 const emojiData = require("./emoji-data");
+const emojiSearch = require("./emoji-search");
 
 const ui = Object.create(uiBase);
 ["col", "row", "box", "frame", "tooltip"].forEach(function (name) {
@@ -13,6 +14,7 @@ const ui = Object.create(uiBase);
 });
 
 const CATEGORIES = emojiData.categories;
+const SEARCH_INDEX = emojiData.search || {};
 const KNOWN = new Set();
 CATEGORIES.forEach(function (cat) {
   (cat.emojis || []).forEach(function (e) { KNOWN.add(e); });
@@ -78,6 +80,13 @@ module.exports = plugin.defineWindow(function (ctx) {
   const Server = ctx.GetService("Server");
   const Popover = ctx.GetService("Popover");
   const changed = ctx.CreateSignal();
+  const searchEditor = ctx.CreateEditor("");
+
+  function clearSearch() {
+    try {
+      if (searchEditor.Text()) searchEditor.SetText("");
+    } catch (e) {}
+  }
 
   function sendReaction(sessionId, messageId, emoji) {
     const data = getCounts(messageId);
@@ -85,6 +94,7 @@ module.exports = plugin.defineWindow(function (ctx) {
     changed.Fire();
     try { Server.RpcAsync("reactions", "reactions", { sessionID: sessionId, messageID: messageId, emoji: emoji }); } catch (e) {}
     notifyReaction(ctx, Server, sessionId, messageId, emoji);
+    clearSearch();
     try { Popover.Close(); } catch (e) {}
   }
 
@@ -99,13 +109,21 @@ module.exports = plugin.defineWindow(function (ctx) {
       if (activeMsg !== messageId) {
         activeMsg = messageId;
         activeCat = 0;
+        clearSearch();
       }
-      const version = changed.Version() + "|" + messageId + "|" + activeCat;
+      const query = searchEditor.Text();
+      const searching = emojiSearch.tokens(query).length > 0;
+      const version = changed.Version() + "|" + messageId + "|" + activeCat + "|" + searchEditor.Version();
       return view.Memo("reactions-picker-" + messageId, version, function () {
         const data = getCounts(messageId);
         const cat = CATEGORIES[activeCat] || CATEGORIES[0];
+        const results = searching ? emojiSearch.search(query, CATEGORIES, SEARCH_INDEX) : null;
+        const list = searching ? (results || []) : ((cat && cat.emojis) || []);
+        const rows = [];
+        for (let i = 0; i < list.length; i += 6) rows.push(list.slice(i, i + 6));
+
         const catButtons = CATEGORIES.map(function (c, i) {
-          const selected = i === activeCat;
+          const selected = !searching && i === activeCat;
           return ui.button({
             key: "cat-" + c.id,
             text: c.icon,
@@ -118,23 +136,39 @@ module.exports = plugin.defineWindow(function (ctx) {
             label: c.label,
             onPress: view.Handler(function () {
               activeCat = i;
+              clearSearch();
               changed.Fire();
             }),
           });
         });
 
-        const list = cat.emojis || [];
-        const rows = [];
-        for (let i = 0; i < list.length; i += 6) rows.push(list.slice(i, i + 6));
+        const status = searching
+          ? ui.row({ key: "search-status", gap: 6, align: "center", justify: "between", w: 288 }, [
+              ui.text(list.length ? (list.length + " resultado" + (list.length === 1 ? "" : "s")) : "Nenhum emoji encontrado", {
+                key: "search-status-text",
+                size: 11,
+                color: list.length ? "text-weak" : "text-muted",
+              }),
+            ])
+          : null;
 
-        return ui.box({ pad: 8, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 12, w: 304 }, [
-          ui.col({ gap: 8 }, [
-            ui.row({ key: "cats", gap: 2, align: "center", justify: "start" }, catButtons),
-            ui.box({ key: "grid-scroll", scrollY: true, maxH: 320, w: 288 }, [
-              ui.col({ key: "grid-" + cat.id, gap: 4 }, rows.map(function (row, ri) {
-                return ui.row({ key: "gr-" + cat.id + "-" + ri, gap: 4, align: "center", justify: "start" }, row.map(function (emoji) {
+        const grid = (!searching || list.length > 0)
+          ? ui.virtualList({
+              key: "grid-" + (searching ? "search" : cat.id),
+              w: 288,
+              h: 272,
+              count: rows.length,
+              estimatedRowHeight: 48,
+              gap: 4,
+              version: version,
+              rowKey: function (index) {
+                return (searching ? "s" : cat.id) + "-" + index;
+              },
+              renderRow: function (index) {
+                const row = rows[index] || [];
+                return ui.row({ key: "gr-" + (searching ? "s" : cat.id) + "-" + index, gap: 4, align: "center", justify: "start", h: 44 }, row.map(function (emoji) {
                   const count = data[emoji] || 0;
-                  const cellKey = "reaction-" + messageId + "-" + activeCat + "-" + emoji;
+                  const cellKey = "reaction-" + messageId + "-" + (searching ? "s" : String(activeCat)) + "-" + index + "-" + emoji;
                   return ui.box({ key: cellKey + "-wrap", w: 44, h: 44 }, [
                     ui.button({
                       key: cellKey,
@@ -153,9 +187,28 @@ module.exports = plugin.defineWindow(function (ctx) {
                     ]) : null,
                   ]);
                 }));
-              })),
-            ]),
-          ]),
+              },
+            })
+          : ui.box({ key: "empty", w: 288, h: 272, align: "center", justify: "center" }, [
+              ui.text("Tente outro nome, categoria ou termo.", { key: "empty-hint", size: 11, color: "text-muted" }),
+            ]);
+
+        return ui.box({ pad: 8, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 12, w: 304 }, [
+          ui.col({ gap: 8 }, [
+            ui.field({
+              key: "search",
+              editor: searchEditor,
+              placeholder: "Buscar emoji (ex.: coração, cat, :smile)",
+              label: "Buscar emoji",
+              size: "small",
+              clearable: true,
+              icon: "magnifying-glass",
+              w: 288,
+            }),
+            ui.row({ key: "cats", gap: 2, align: "center", justify: "start" }, catButtons),
+            status,
+            grid,
+          ].filter(Boolean)),
         ]);
       });
     },
@@ -190,6 +243,7 @@ module.exports = plugin.defineWindow(function (ctx) {
         const iconSrc = view.dark ? icons.dark : icons.light;
         const toggle = view.Handler(function () {
           try {
+            clearSearch();
             Popover.Toggle({
               id: "reactions-picker",
               anchorKey: triggerKey,
@@ -199,6 +253,7 @@ module.exports = plugin.defineWindow(function (ctx) {
               align: "start",
               gap: 6,
             });
+            try { searchEditor.Focus(); } catch (e) {}
           } catch (e) {}
         });
         return ui.box({ key: triggerKey + "-box", w: 32, h: 32, align: "center", justify: "center" }, [
