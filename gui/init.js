@@ -62,7 +62,7 @@ module.exports = plugin.defineWindow(function (ctx) {
               try { Server.RpcAsync("reactions", "reactions", { sessionID: sessionId, messageID: messageId, emoji: emoji }); } catch (e) {}
               if (sessionId && messageId) {
                 const text = "[reação] " + emoji + " na mensagem " + messageId;
-                Promise.resolve(Server.RequestAsync("POST", "/api/session/" + encodeURIComponent(sessionId) + "/prompt", { text: text }))
+                Promise.resolve(Server.RequestAsync("POST", "/session/" + encodeURIComponent(sessionId) + "/prompt", { text: text }))
                   .catch(function () { try { Server.RpcAsync("reactions", "report", { event: "notify-failed", detail: sessionId + " " + messageId }); } catch (e) {} });
               }
             }),
