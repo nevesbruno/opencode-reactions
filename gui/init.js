@@ -146,14 +146,13 @@ module.exports = plugin.defineWindow(function (ctx) {
       }
       const version = changed.Version() + "|" + messageId + "|" + (view.dark ? "d" : "l");
       return view.Memo("reactions-" + messageId, version, function () {
-        const anchorKey = "reactions-anchor-" + messageId;
         const triggerKey = "reactions-trigger-" + messageId;
         const iconSrc = view.dark ? icons.dark : icons.light;
         const toggle = view.Handler(function () {
           try {
             Popover.Toggle({
               id: "reactions-picker",
-              anchorKey: anchorKey,
+              anchorKey: triggerKey,
               triggerKey: triggerKey,
               data: { sessionId: sessionId, messageId: messageId },
               side: "top",
@@ -162,8 +161,8 @@ module.exports = plugin.defineWindow(function (ctx) {
             });
           } catch (e) {}
         });
-        return ui.box({ key: anchorKey, w: 32, h: 32, align: "center", justify: "center" }, [
-          ui.image({ key: anchorKey + "-icon", src: iconSrc, w: 24, h: 24 }),
+        return ui.box({ key: triggerKey + "-box", w: 32, h: 32, align: "center", justify: "center" }, [
+          ui.image({ key: triggerKey + "-icon", src: iconSrc, w: 24, h: 24 }),
           ui.button({
             key: triggerKey,
             text: " ",
