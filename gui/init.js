@@ -100,7 +100,7 @@ function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
     trace.ok = false;
     trace.error = String(err && (err.message || err));
     const t = JSON.stringify(trace, null, 2);
-    try { ctx.toast.show({ variant: "error", title: "Reação", description: phrase, actions: [{ label: "Copiar", run: function () { copyText(t); } }] }); } catch (e) {}
+    try { ctx.toast.show({ variant: "error", title: "Reação não enviada", description: trace.error, actions: [{ label: "Copiar", run: function () { copyText(t); } }] }); } catch (e) {}
     try { Server.RpcAsync("reactions", "report", { event: "notify-failed", detail: t }); } catch (e) {}
   });
 }
