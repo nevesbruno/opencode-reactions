@@ -309,7 +309,42 @@ module.exports = plugin.defineWindow(function (ctx) {
             try { searchEditor.Focus(); } catch (e) {}
           } catch (e) {}
         });
-        return ui.box({ key: triggerKey + "-box", w: 32, h: 32, align: "center", justify: "center" }, [
+        const reactions = getCounts(messageId);
+        const pills = [];
+        const emojis = Object.keys(reactions);
+        for (let i = 0; i < emojis.length; i++) {
+          const emoji = emojis[i];
+          const count = reactions[emoji] || 0;
+          if (count <= 0) continue;
+          const pillKey = "reaction-pill-" + messageId + "-" + emoji;
+          pills.push(
+            ui.row({
+              key: pillKey,
+              h: 26,
+              px: 8,
+              gap: 4,
+              radius: 13,
+              fill: "surface-2",
+              border: "border-weak",
+              borderWidth: 1,
+              hover: "surface-3",
+              press: "surface-4",
+              role: "button",
+              focusable: true,
+              cursor: "pointer",
+              align: "center",
+              justify: "center",
+              label: "Reagir com " + emoji + " (" + count + ")",
+              onPress: view.Handler(function () {
+                sendReaction(sessionId, messageId, emoji);
+              }),
+            }, [
+              ui.text(emoji, { key: pillKey + "-glyph", size: 15 }),
+              ui.text(String(count), { key: pillKey + "-count", size: 11, color: "text-muted", tabular: true }),
+            ])
+          );
+        }
+        const trigger = ui.box({ key: triggerKey + "-box", w: 32, h: 32, align: "center", justify: "center" }, [
           ui.image({ key: triggerKey + "-icon", src: iconSrc, w: 24, h: 24 }),
           ui.button({
             key: triggerKey,
@@ -321,6 +356,13 @@ module.exports = plugin.defineWindow(function (ctx) {
             onPress: toggle,
             label: "Reagir à mensagem" }),
         ]);
+        return ui.row({
+          key: "reactions-row-" + messageId,
+          h: 32,
+          gap: 6,
+          align: "center",
+          justify: "start",
+        }, [trigger].concat(pills));
       });
     },
   });
