@@ -40,9 +40,35 @@ function copyText(text) {
   return Promise.reject(new Error("clipboard unavailable"));
 }
 
+function messageTarget(ctx, sessionId, messageId) {
+  try {
+    const Timeline = ctx.GetService("Timeline");
+    if (!Timeline || !Timeline.Turns) return "unknown";
+    const turns = Timeline.Turns(sessionId) || [];
+    let last = "";
+    for (let i = 0; i < turns.length; i++) {
+      const mid = turns[i] && turns[i].messageId;
+      if (mid) last = mid;
+    }
+    if (!last) return "unknown";
+    return last === messageId ? "current" : "previous";
+  } catch (e) {
+    return "unknown";
+  }
+}
+
 function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
   if (!sessionId || !messageId) return;
-  const text = "[reação] " + emoji + " na mensagem " + messageId + "\nO usuário reagiu com " + emoji + ". É um gesto espontâneo, não um pedido de resposta. Se houver algo natural a dizer, uma frase curta no tom do emoji basta; se não, silêncio é válido. Reagir em sequência depois de uma resposta com reação tende a virar loop; nesse caso, silêncio é a melhor escolha.";
+  const target = messageTarget(ctx, sessionId, messageId);
+  const phrase = target === "current"
+    ? "Reação " + emoji + " à mensagem atual"
+    : target === "previous"
+      ? "Reação " + emoji + " a uma mensagem anterior"
+      : "Reação " + emoji;
+  const firstLine = target === "unknown"
+    ? "Reação " + emoji + " na mensagem " + messageId
+    : phrase + " (" + messageId + ")";
+  const text = firstLine + "\nO usuário reagiu com " + emoji + ". É um gesto espontâneo, não um pedido de resposta. Se houver algo natural a dizer, uma frase curta no tom do emoji basta; se não, silêncio é válido. Reagir em sequência depois de uma resposta com reação tende a virar loop; nesse caso, silêncio é a melhor escolha.";
   const sid = encodeURIComponent(sessionId);
   const trace = { sessionID: sessionId, messageID: messageId, emoji: emoji, text: text, attempts: [] };
   const attempt = function (name, fn) {
@@ -58,7 +84,7 @@ function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
   };
   const body = {
     text: text,
-    description: "Reação " + emoji,
+    description: "Reação",
     metadata: { source: "opencode-reactions", sessionID: sessionId, messageID: messageId, emoji: emoji },
     resume: true,
   };
@@ -68,13 +94,13 @@ function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
     trace.ok = true;
     trace.used = ok && ok.name;
     const t = JSON.stringify(trace, null, 2);
-    try { ctx.toast.show({ title: "Reação enviada", description: emoji + " · " + (trace.used || ""), actions: [{ label: "Copiar", run: function () { copyText(t); } }] }); } catch (e) {}
+    try { ctx.toast.show({ title: "Reação", description: phrase, actions: [{ label: "Copiar", run: function () { copyText(t); } }] }); } catch (e) {}
     try { Server.RpcAsync("reactions", "report", { event: "notify-ok", detail: t }); } catch (e) {}
   }).catch(function (err) {
     trace.ok = false;
     trace.error = String(err && (err.message || err));
     const t = JSON.stringify(trace, null, 2);
-    try { ctx.toast.show({ variant: "error", title: "Reação não enviada", description: trace.error, actions: [{ label: "Copiar", run: function () { copyText(t); } }] }); } catch (e) {}
+    try { ctx.toast.show({ variant: "error", title: "Reação", description: phrase, actions: [{ label: "Copiar", run: function () { copyText(t); } }] }); } catch (e) {}
     try { Server.RpcAsync("reactions", "report", { event: "notify-failed", detail: t }); } catch (e) {}
   });
 }
