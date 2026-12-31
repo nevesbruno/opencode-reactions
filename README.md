@@ -1,17 +1,17 @@
 # opencode-reactions
 
-Plugin do OpenCode Desktop para reagir com emojis às mensagens do assistente e avisar o agente imediatamente, sem criar uma mensagem visível no chat.
+OpenCode Desktop plugin to react to assistant messages with emojis and notify the agent immediately, without creating a visible chat message.
 
-## O que faz
+## What it does
 
-- Adiciona o ícone próprio 🙂+ no rodapé das mensagens do assistente, com variantes clara e escura.
-- Ao clicar, abre um popover com o picker completo: 1.923 emojis únicos em 9 categorias, linha "Mais usadas" (👍 ❤️ 😂 🎉 🔥 👀 🚀 ✅), busca ao vivo em português e inglês (sem exigir acento, em todos os emojis), grade virtualizada e rolagem.
-- Mostra a contagem de reações por mensagem.
-- Salva as reações no servidor, em `reactions.json`, e recarrega os dados ao reabrir o app.
-- Avisa o agente na hora usando `POST /api/session/{sessionID}/synthetic`. A entrada é do tipo `synthetic`, acorda o agente e não aparece como mensagem de usuário no chat.
-- Mostra um toast com o resultado do envio, botão **Copiar** e trace JSON com as tentativas.
+- Adds a custom 🙂+ icon to the footer of assistant messages, with light and dark variants.
+- On click, opens a popover with the full picker: 1,923 unique emojis in 9 categories, a "Most used" row (👍 ❤️ 😂 🎉 🔥 👀 🚀 ✅), live search in Portuguese and English (accent-insensitive, across all emojis), a virtualized grid, and scrolling.
+- Shows reaction counts per message.
+- Saves reactions on the server in `reactions.json` and reloads them when the app reopens.
+- Notifies the agent right away using `POST /api/session/{sessionID}/synthetic`. The entry is of type `synthetic`, wakes the agent, and does not appear as a user message in the chat.
+- Shows a toast with the send result, a **Copy** button, and a JSON trace with the attempts.
 
-## Texto recebido pelo agente
+## Text received by the agent
 
 ```
 Reaction 🔥 to the current message (<messageID>)
@@ -22,68 +22,68 @@ The user reacted with 🔥. Interpret the reaction in context:
 - Reacting in a row after a reply that already received a reaction tends to turn into a loop; in that case, don't reply.
 ```
 
-## Requisitos
+## Requirements
 
-- OpenCode Desktop com suporte a plugins Psychoscript (`plugin.toml`) e ao endpoint `/api/session/{sessionID}/synthetic`.
+- OpenCode Desktop with support for Psychoscript plugins (`plugin.toml`) and the `/api/session/{sessionID}/synthetic` endpoint.
 
-## Instalação
+## Installation
 
-Clone o repositório dentro da pasta de plugins do OpenCode:
+Clone the repository inside the OpenCode plugins folder:
 
 ```sh
 git clone https://github.com/nevesbruno/opencode-reactions.git ~/.config/opencode/plugins/opencode-reactions
 ```
 
-Registre o caminho em `~/.config/opencode/opencode.jsonc`:
+Register the path in `~/.config/opencode/opencode.jsonc`:
 
 ```jsonc
 {
   "plugins": [
-    "/home/<usuario>/.config/opencode/plugins/opencode-reactions"
+    "/home/<user>/.config/opencode/plugins/opencode-reactions"
   ]
 }
 ```
 
-Feche e abra o OpenCode Desktop por completo para carregar o plugin.
+Close and reopen OpenCode Desktop completely to load the plugin.
 
-## Uso
+## Usage
 
-1. Envie uma mensagem e aguarde a resposta do assistente.
-2. Clique no ícone 🙂+ abaixo da mensagem.
-3. Escolha um emoji nas sugestões, navegue pelas categorias ou use a busca. Clicar no emoji registra a reação e fecha o popover.
+1. Send a message and wait for the assistant reply.
+2. Click the 🙂+ icon below the message.
+3. Pick an emoji from the suggestions, browse the categories, or use search. Clicking an emoji records the reaction and closes the popover.
 
-O agente recebe o aviso na hora e o toast confirma o envio. Se a notificação falhar, o toast exibe o erro e o trace para cópia.
+The agent receives the notice immediately and the toast confirms the send. If the notification fails, the toast shows the error and the trace for copying.
 
-## Desenvolvimento
+## Development
 
 ```sh
 npm install
 npm run build
 ```
 
-Arquivos principais:
+Main files:
 
-- `gui/init.js`: interface, botão, popover, picker de emojis, hidratação e notificação.
-- `gui/icon.js`: ícone 🙂+ com variantes clara e escura.
-- `gui/assets/`: SVGs do ícone (claro e escuro).
-- `gui/emoji-data.js`: dataset vendorizado de emojis (gerado a partir de emojibase-data v18, licenças MIT e Unicode).
-- `gui/emoji-search.js`: busca e filtragem de emojis.
-- `gui/package.json`: marca o pacote da GUI como CommonJS.
-- `src/index.ts`: plugin de servidor, RPC e persistência em `reactions.json`.
-- `src/rpc.ts`: contrato RPC (`report`, `reactions`, `list`).
-- `plugin.toml`: manifesto, entrypoint e capabilities (`server-rpc`, `server-write`).
+- `gui/init.js`: UI, button, popover, emoji picker, hydration, and notification.
+- `gui/icon.js`: 🙂+ icon with light and dark variants.
+- `gui/assets/`: icon SVGs (light and dark).
+- `gui/emoji-data.js`: vendored emoji dataset (generated from emojibase-data v18, MIT and Unicode licenses).
+- `gui/emoji-search.js`: emoji search and filtering.
+- `gui/package.json`: marks the GUI package as CommonJS.
+- `src/index.ts`: server plugin, RPC, and persistence in `reactions.json`.
+- `src/rpc.ts`: RPC contract (`report`, `reactions`, `list`).
+- `plugin.toml`: manifest, entrypoint, and capabilities (`server-rpc`, `server-write`).
 
-## Colaboração
+## Contributing
 
-Contribuições são bem-vindas.
+Contributions are welcome.
 
-- **Bugs e ideias:** abra uma issue com passos para reproduzir, comportamento esperado e versão do OpenCode Desktop.
-- **Pull requests:** crie uma branch a partir de `main`, use Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`) e descreva o que mudou e como testou.
-- **Antes de enviar:** rode `npm run build` e teste no OpenCode Desktop.
-- **Dados locais:** não envie `reactions.json`, `debug.log`, `node_modules/` nem `dist/`.
+- **Bugs and ideas:** open an issue with steps to reproduce, expected behavior, and your OpenCode Desktop version.
+- **Pull requests:** create a branch from `main`, use Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`), and describe what changed and how you tested it.
+- **Before submitting:** run `npm run build` and test it in OpenCode Desktop.
+- **Local data:** do not commit `reactions.json`, `debug.log`, `node_modules/`, or `dist/`.
 
-Ao contribuir, você concorda que sua contribuição seja publicada sob a licença MIT.
+By contributing, you agree that your contribution will be released under the MIT license.
 
-## Licença
+## License
 
-MIT. Veja [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
