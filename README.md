@@ -15,7 +15,11 @@ Plugin do OpenCode Desktop para reagir com emojis às mensagens do assistente e 
 
 ```
 [reação] 🔥 na mensagem <messageID>
-O usuário reagiu com 🔥. É um gesto espontâneo, não um pedido de resposta. Se houver algo natural a dizer, uma frase curta no tom do emoji basta; se não, silêncio é válido. Reagir em sequência depois de uma resposta com reação tende a virar loop; nesse caso, silêncio é a melhor escolha.
+O usuário reagiu com 🔥. Interprete a reação pelo contexto:
+- Se sua última mensagem fez uma pergunta ou propôs uma ação, a reação pode ser a resposta; 👍 ou ✅ normalmente significam "sim, faça". Nesse caso, execute a ação e relate o resultado.
+- Se não houver ação pendente, não responda só por cortesia com "ok", emoji solto ou frase vazia.
+- Se não houver nada útil a fazer ou dizer, não envie resposta nenhuma: nunca escreva "silêncio" nem um emoji como mensagem.
+- Reagir em sequência depois de uma resposta com reação tende a virar loop; nesse caso, não responda.
 ```
 
 ## Requisitos
