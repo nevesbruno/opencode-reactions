@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0] - 2026-12-31
+
+### Added
+- Reaction pills (emoji and count) under each message, clickable to react again and hydrated from saved reactions.
+- Reaction notifications identify whether the target is the current message or an earlier message.
+
+### Fixed
+- Reaction prompt guidance now treats a reaction to a pending question/action as a possible answer, allows emoji-only replies, avoids literal silence text, and keeps loop prevention.
+- Failed reaction toast keeps the error detail.
+
+### Changed
+- Whole plugin translated to English (UI labels, comments, README, CHANGELOG).
+
 ## [0.4.1] - 2026-12-28
 
 ### Changed
