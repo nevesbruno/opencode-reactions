@@ -20,7 +20,7 @@ CATEGORIES.forEach(function (cat) {
   (cat.emojis || []).forEach(function (e) { KNOWN.add(e); });
 });
 
-// Mais usadas (ordem): 👍 domina (~30% Slack 2020), ❤️ ~8%, 😂 ~6%; resto alinhado a GitHub/Slack top.
+// Most used (order): 👍 leads (~30% on Slack 2020), ❤️ ~8%, 😂 ~6%; rest aligned with GitHub/Slack top picks.
 const SUGGESTIONS = ["👍", "❤️", "😂", "🎉", "🔥", "👀", "🚀", "✅"];
 
 const counts = new Map();
@@ -61,10 +61,10 @@ function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
   if (!sessionId || !messageId) return;
   const target = messageTarget(ctx, sessionId, messageId);
   const phrase = target === "current"
-    ? "Reação " + emoji + " à mensagem atual"
+    ? "Reaction " + emoji + " to the current message"
     : target === "previous"
-      ? "Reação " + emoji + " a uma mensagem anterior"
-      : "Reação " + emoji;
+      ? "Reaction " + emoji + " to an earlier message"
+      : "Reaction " + emoji;
   const promptLine = target === "current"
     ? "Reaction " + emoji + " to the current message (" + messageId + ")"
     : target === "previous"
@@ -86,7 +86,7 @@ function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
   };
   const body = {
     text: text,
-    description: "Reação",
+    description: "Reaction",
     metadata: { source: "opencode-reactions", sessionID: sessionId, messageID: messageId, emoji: emoji },
     resume: true,
   };
@@ -96,13 +96,13 @@ function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
     trace.ok = true;
     trace.used = ok && ok.name;
     const t = JSON.stringify(trace, null, 2);
-    try { ctx.toast.show({ title: "Reação", description: phrase, actions: [{ label: "Copiar", run: function () { copyText(t); } }] }); } catch (e) {}
+    try { ctx.toast.show({ title: "Reaction", description: phrase, actions: [{ label: "Copy", run: function () { copyText(t); } }] }); } catch (e) {}
     try { Server.RpcAsync("reactions", "report", { event: "notify-ok", detail: t }); } catch (e) {}
   }).catch(function (err) {
     trace.ok = false;
     trace.error = String(err && (err.message || err));
     const t = JSON.stringify(trace, null, 2);
-    try { ctx.toast.show({ variant: "error", title: "Reação não enviada", description: trace.error, actions: [{ label: "Copiar", run: function () { copyText(t); } }] }); } catch (e) {}
+    try { ctx.toast.show({ variant: "error", title: "Reaction not sent", description: trace.error, actions: [{ label: "Copy", run: function () { copyText(t); } }] }); } catch (e) {}
     try { Server.RpcAsync("reactions", "report", { event: "notify-failed", detail: t }); } catch (e) {}
   });
 }
@@ -131,7 +131,7 @@ module.exports = plugin.defineWindow(function (ctx) {
 
   ctx.AddPopover({
     id: "reactions-picker",
-    title: "Reagir",
+    title: "Add reaction",
     width: 320,
     render: function (view, props) {
       const d = (props && props.data) || {};
@@ -197,7 +197,7 @@ module.exports = plugin.defineWindow(function (ctx) {
             role: "button",
             focusable: true,
             cursor: "pointer",
-            label: "Reagir com " + emoji + " (sugestão)" + (count ? " (" + count + ")" : ""),
+            label: "React with " + emoji + " (suggestion)" + (count ? " (" + count + ")" : ""),
             onPress: view.Handler(function () { sendReaction(sessionId, messageId, emoji); }),
           }, [
             ui.text(emoji, { key: cellKey + "-glyph", size: 22 }),
@@ -209,7 +209,7 @@ module.exports = plugin.defineWindow(function (ctx) {
 
         const suggestions = !searching
           ? ui.col({ key: "suggestions", gap: 4 }, [
-              ui.text("Mais usadas", { key: "suggestions-label", size: 10, color: "text-muted" }),
+              ui.text("Most used", { key: "suggestions-label", size: 10, color: "text-muted" }),
               ui.row({ key: "suggestions-row", gap: 2, align: "center", justify: "start", w: 288 }, suggestionCells),
             ])
           : null;
@@ -225,7 +225,7 @@ module.exports = plugin.defineWindow(function (ctx) {
             py: 0,
             radius: 7,
             variant: selected ? "secondary" : "ghost-muted",
-            label: "Categoria: " + c.label,
+            label: "Category: " + c.label,
             onPress: view.Handler(function () {
               activeCat = i;
               clearSearch();
@@ -242,7 +242,7 @@ module.exports = plugin.defineWindow(function (ctx) {
 
         const status = searching
           ? ui.row({ key: "search-status", gap: 6, align: "center", justify: "between", w: 288 }, [
-              ui.text(list.length ? (list.length + " resultado" + (list.length === 1 ? "" : "s")) : "Nenhum emoji encontrado", {
+              ui.text(list.length ? (list.length + " result" + (list.length === 1 ? "" : "s")) : "No emojis found", {
                 key: "search-status-text",
                 size: 11,
                 color: list.length ? "text-weak" : "text-muted",
@@ -265,12 +265,12 @@ module.exports = plugin.defineWindow(function (ctx) {
               renderRow: function (index) {
                 const row = rows[index] || [];
                 return ui.row({ key: "gr-" + (searching ? "s" : cat.id) + "-" + index, gap: 4, align: "center", justify: "start", h: cell }, row.map(function (emoji) {
-                  return emojiCell(emoji, "reaction-" + messageId + "-" + (searching ? "s" : String(activeCat)) + "-" + index, "Reagir com ");
+                  return emojiCell(emoji, "reaction-" + messageId + "-" + (searching ? "s" : String(activeCat)) + "-" + index, "React with ");
                 }));
               },
             })
           : ui.box({ key: "empty", w: 288, h: 288, align: "center", justify: "center" }, [
-              ui.text("Tente outro nome, categoria ou termo.", { key: "empty-hint", size: 11, color: "text-muted" }),
+              ui.text("Try another name, category, or term.", { key: "empty-hint", size: 11, color: "text-muted" }),
             ]);
 
         return ui.box({ pad: 8, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 12, w: 304 }, [
@@ -278,8 +278,8 @@ module.exports = plugin.defineWindow(function (ctx) {
             ui.field({
               key: "reactions-search",
               editor: searchEditor,
-              placeholder: "Buscar emoji (ex.: coração, cat, :smile)",
-              label: "Buscar emoji",
+              placeholder: "Search emoji (e.g. heart, cat, :smile)",
+              label: "Search emoji",
               size: "small",
               clearable: true,
               icon: "magnifying-glass",
@@ -362,7 +362,7 @@ module.exports = plugin.defineWindow(function (ctx) {
               cursor: "pointer",
               align: "center",
               justify: "center",
-              label: "Reagir com " + emoji + " (" + count + ")",
+              label: "React with " + emoji + " (" + count + ")",
               onPress: view.Handler(function () {
                 sendReaction(sessionId, messageId, emoji);
               }),
@@ -382,7 +382,7 @@ module.exports = plugin.defineWindow(function (ctx) {
             opacity: 0.01,
             pin: { top: 0, left: 0 },
             onPress: toggle,
-            label: "Reagir à mensagem" }),
+            label: "Add reaction" }),
         ]);
         return ui.row({
           key: "reactions-row-" + messageId,
