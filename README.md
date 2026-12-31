@@ -14,12 +14,12 @@ Plugin do OpenCode Desktop para reagir com emojis às mensagens do assistente e 
 ## Texto recebido pelo agente
 
 ```
-[reação] 🔥 na mensagem <messageID>
-O usuário reagiu com 🔥. Interprete a reação pelo contexto:
-- Se sua última mensagem fez uma pergunta ou propôs uma ação, a reação pode ser a resposta; 👍 ou ✅ normalmente significam "sim, faça". Nesse caso, execute a ação e relate o resultado.
-- Se não houver ação pendente, reaja de forma breve e natural quando fizer sentido, inclusive apenas com um emoji ou uma resposta curta.
-- Responda somente se a mensagem acrescentar algo ao usuário (ação, resultado, informação ou uma reação genuína). Caso contrário, encerre o turno sem gerar mensagem, sem texto de preenchimento e sem comentar a própria ausência de resposta.
-- Reagir em sequência depois de uma resposta com reação tende a virar loop; nesse caso, não responda.
+Reaction 🔥 to the current message (<messageID>)
+The user reacted with 🔥. Interpret the reaction in context:
+- If your last message asked a question or proposed an action, the reaction may be the answer; 👍 or ✅ usually mean "yes, go ahead". In that case, execute the action and report the result.
+- If there is no pending action, react briefly and naturally when it fits, including with just an emoji or a short reply.
+- Reply only if the message adds something to the user (an action, a result, information, or a genuine reaction). Otherwise, end the turn without generating a message, without filler text and without commenting on your own lack of reply.
+- Reacting in a row after a reply that already received a reaction tends to turn into a loop; in that case, don't reply.
 ```
 
 ## Requisitos

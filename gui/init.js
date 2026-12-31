@@ -65,10 +65,12 @@ function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
     : target === "previous"
       ? "Reação " + emoji + " a uma mensagem anterior"
       : "Reação " + emoji;
-  const firstLine = target === "unknown"
-    ? "Reação " + emoji + " na mensagem " + messageId
-    : phrase + " (" + messageId + ")";
-  const text = firstLine + "\nO usuário reagiu com " + emoji + ". Interprete a reação pelo contexto:\n- Se sua última mensagem fez uma pergunta ou propôs uma ação, a reação pode ser a resposta; 👍 ou ✅ normalmente significam \"sim, faça\". Nesse caso, execute a ação e relate o resultado.\n- Se não houver ação pendente, reaja de forma breve e natural quando fizer sentido, inclusive apenas com um emoji ou uma resposta curta.\n- Responda somente se a mensagem acrescentar algo ao usuário (ação, resultado, informação ou uma reação genuína). Caso contrário, encerre o turno sem gerar mensagem, sem texto de preenchimento e sem comentar a própria ausência de resposta.\n- Reagir em sequência depois de uma resposta com reação tende a virar loop; nesse caso, não responda.";
+  const promptLine = target === "current"
+    ? "Reaction " + emoji + " to the current message (" + messageId + ")"
+    : target === "previous"
+      ? "Reaction " + emoji + " to an earlier message (" + messageId + ")"
+      : "Reaction " + emoji + " on message " + messageId;
+  const text = promptLine + "\nThe user reacted with " + emoji + ". Interpret the reaction in context:\n- If your last message asked a question or proposed an action, the reaction may be the answer; 👍 or ✅ usually mean \"yes, go ahead\". In that case, execute the action and report the result.\n- If there is no pending action, react briefly and naturally when it fits, including with just an emoji or a short reply.\n- Reply only if the message adds something to the user (an action, a result, information, or a genuine reaction). Otherwise, end the turn without generating a message, without filler text and without commenting on your own lack of reply.\n- Reacting in a row after a reply that already received a reaction tends to turn into a loop; in that case, don't reply.";
   const sid = encodeURIComponent(sessionId);
   const trace = { sessionID: sessionId, messageID: messageId, emoji: emoji, text: text, attempts: [] };
   const attempt = function (name, fn) {
