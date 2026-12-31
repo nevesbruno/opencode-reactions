@@ -68,7 +68,7 @@ function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
   const firstLine = target === "unknown"
     ? "Reação " + emoji + " na mensagem " + messageId
     : phrase + " (" + messageId + ")";
-  const text = firstLine + "\nO usuário reagiu com " + emoji + ". É um gesto espontâneo, não um pedido de resposta. Se houver algo natural a dizer, uma frase curta no tom do emoji basta; se não, silêncio é válido. Reagir em sequência depois de uma resposta com reação tende a virar loop; nesse caso, silêncio é a melhor escolha.";
+  const text = firstLine + "\nO usuário reagiu com " + emoji + ". Interprete a reação pelo contexto:\n- Se sua última mensagem fez uma pergunta ou propôs uma ação, a reação pode ser a resposta; 👍 ou ✅ normalmente significam \"sim, faça\". Nesse caso, execute a ação e relate o resultado.\n- Se não houver ação pendente, não responda só por cortesia com \"ok\", emoji solto ou frase vazia.\n- Se não houver nada útil a fazer ou dizer, não envie resposta nenhuma: nunca escreva \"silêncio\" nem um emoji como mensagem.\n- Reagir em sequência depois de uma resposta com reação tende a virar loop; nesse caso, não responda.";
   const sid = encodeURIComponent(sessionId);
   const trace = { sessionID: sessionId, messageID: messageId, emoji: emoji, text: text, attempts: [] };
   const attempt = function (name, fn) {
