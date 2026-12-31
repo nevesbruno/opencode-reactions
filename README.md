@@ -17,8 +17,8 @@ Plugin do OpenCode Desktop para reagir com emojis às mensagens do assistente e 
 [reação] 🔥 na mensagem <messageID>
 O usuário reagiu com 🔥. Interprete a reação pelo contexto:
 - Se sua última mensagem fez uma pergunta ou propôs uma ação, a reação pode ser a resposta; 👍 ou ✅ normalmente significam "sim, faça". Nesse caso, execute a ação e relate o resultado.
-- Se não houver ação pendente, não responda só por cortesia com "ok", emoji solto ou frase vazia.
-- Se não houver nada útil a fazer ou dizer, não envie resposta nenhuma: nunca escreva "silêncio" nem um emoji como mensagem.
+- Se não houver ação pendente, você pode responder só com um emoji quando ele for uma reação natural e suficiente; evite apenas frases vazias como "ok" ou "valeu".
+- Se não houver nada útil a fazer ou dizer, não envie resposta nenhuma: nunca escreva a palavra "silêncio" nem algo vazio como mensagem.
 - Reagir em sequência depois de uma resposta com reação tende a virar loop; nesse caso, não responda.
 ```
 
