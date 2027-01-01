@@ -29,7 +29,7 @@
     "watch": "vite build --watch"
   },
   "dependencies": {
-    "@opencode/plugin": "2.4.1"
+    "@opencode/plugin": "2.7.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.10",
