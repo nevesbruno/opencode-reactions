@@ -25,6 +25,7 @@ const SUGGESTIONS = ["👍", "❤️", "😂", "🎉", "🔥", "👀", "🚀", "
 
 const counts = new Map();
 const loaded = new Set();
+const loading = new Set();
 let activeCat = 0;
 let activeMsg = null;
 
@@ -302,8 +303,8 @@ module.exports = plugin.defineWindow(function (ctx) {
       const messageId = props && props.messageId ? props.messageId : "";
       const sessionId = props && props.sessionId ? props.sessionId : "";
       if (!messageId) return null;
-      if (sessionId && !loaded.has(sessionId)) {
-        loaded.add(sessionId);
+      if (sessionId && !loaded.has(sessionId) && !loading.has(sessionId)) {
+        loading.add(sessionId);
         Promise.resolve(Server.RpcAsync("reactions", "list", { sessionID: sessionId }))
           .then(function (res) {
             const data = (res && (res.json || res.data || res)) || {};
@@ -315,8 +316,10 @@ module.exports = plugin.defineWindow(function (ctx) {
               });
               changed.Fire();
             }
+            loaded.add(sessionId);
           })
-          .catch(function () {});
+          .catch(function () {})
+          .finally(function () { loading.delete(sessionId); });
       }
       const version = changed.Version() + "|" + messageId + "|" + (view.dark ? "d" : "l");
       return view.Memo("reactions-" + messageId, version, function () {
