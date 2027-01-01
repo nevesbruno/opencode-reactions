@@ -88,12 +88,12 @@ Comando: `grep -rn $'\u2014' docs/logo/`. Resultado: nenhuma ocorrência em SVG,
 ## Verificação pós-commit
 
 - Branch: `docs/logo-identidade`.
-- Commit da identidade: `pendente`.
+- Commit da identidade: `ver abaixo`.
 - `git show --stat` do commit da identidade:
 
 ```
-pendente
+bcce5ca2294ac1e279730811f438612b043509f8
 ```
 
-- `git status --porcelain` após o commit: `pendente` (árvore limpa).
-- O commit seguinte atualiza este arquivo com o hash e o estatuto do commit da identidade. O pacote não toca nada fora de `docs/logo/`.
+- `git status --porcelain` após o commit: `(vazio)` (árvore limpa).
+- O commit seguinte atualiza este arquivo com o hash e o escopo do commit da identidade. O pacote não toca nada fora de `docs/logo/`.
