@@ -4,7 +4,7 @@ Data: 01/01/2027. Ferramentas: `svg_audit.py`, `render_png.py` e `preview_sheet.
 
 ## Scores de auditoria
 
-Comandos executados em `/home/bruno/opencode-reactions`:
+Comandos executados em `/home/bruno/lab/opencode-reactions`:
 
 ```
 python3 /home/bruno/.agents/skills/opencode-logo/scripts/svg_audit.py docs/logo/logo.svg docs/logo/logo-preto.svg docs/logo/icon.svg docs/logo/logo-editavel.svg
