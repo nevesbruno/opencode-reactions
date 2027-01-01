@@ -34,6 +34,43 @@ function getCounts(messageId) {
   return counts.get(messageId);
 }
 
+function toCount(value) {
+  var n = typeof value === "number" ? value : 0;
+  if (!isFinite(n) || n <= 0) return 0;
+  return Math.floor(n);
+}
+
+function normalizeCounts(value) {
+  if (typeof value === "number") return { user: toCount(value), model: 0 };
+  if (value && typeof value === "object") {
+    return { user: toCount(value.user), model: toCount(value.model) };
+  }
+  return { user: 0, model: 0 };
+}
+
+function totalCounts(value) {
+  var c = normalizeCounts(value);
+  return c.user + c.model;
+}
+
+function mergeCounts(messageId, raw) {
+  if (!raw || typeof raw !== "object") return false;
+  var data = getCounts(messageId);
+  var changedAny = false;
+  Object.keys(raw).forEach(function (emoji) {
+    if (!emoji) return;
+    var incoming = normalizeCounts(raw[emoji]);
+    var current = normalizeCounts(data[emoji]);
+    var merged = {
+      user: Math.max(current.user, incoming.user),
+      model: Math.max(current.model, incoming.model),
+    };
+    if (!data[emoji] || current.user !== merged.user || current.model !== merged.model) changedAny = true;
+    data[emoji] = merged;
+  });
+  return changedAny;
+}
+
 function copyText(text) {
   try {
     if (navigator && navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
@@ -71,7 +108,7 @@ function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
     : target === "previous"
       ? "Reaction " + emoji + " to an earlier message (" + messageId + ")"
       : "Reaction " + emoji + " on message " + messageId;
-  const text = promptLine + "\nThe user reacted with " + emoji + ". Interpret the reaction in context:\n- If your last message asked a question or proposed an action, the reaction may be the answer; 👍 or ✅ usually mean \"yes, go ahead\". In that case, execute the action and report the result.\n- If there is no pending action, react briefly and naturally when it fits, including with just an emoji or a short reply.\n- Reply only if the message adds something to the user (an action, a result, information, or a genuine reaction). Otherwise, end the turn without generating a message, without filler text and without commenting on your own lack of reply.\n- Reacting in a row after a reply that already received a reaction tends to turn into a loop; in that case, don't reply.";
+  const text = promptLine + "\nThe user reacted with " + emoji + ". Interpret the reaction in context:\n- If your last message asked a question or proposed an action, the reaction may be the answer; 👍 or ✅ usually mean \"yes, go ahead\". In that case, execute the action and report the result.\n- If there is no pending action, react briefly and naturally when it fits, including with just an emoji or a short reply.\n- Reply only if the message adds something to the user (an action, a result, information, or a genuine reaction). Otherwise, end the turn without generating a message, without filler text and without commenting on your own lack of reply.\n- To leave a reaction pill in the message footer instead of, or alongside, a short text reply, call the reaction tool with the emoji. It targets the current message by default; pass messageID to react to another message.\n- Reacting in a row after a reply that already received a reaction tends to turn into a loop; in that case, don't reply.";
   const sid = encodeURIComponent(sessionId);
   const trace = { sessionID: sessionId, messageID: messageId, emoji: emoji, text: text, attempts: [] };
   const attempt = function (name, fn) {
@@ -114,6 +151,53 @@ module.exports = plugin.defineWindow(function (ctx) {
   const Popover = ctx.GetService("Popover");
   const changed = ctx.CreateSignal();
   const searchEditor = ctx.CreateEditor("");
+  const refreshing = new Set();
+  const refreshQueued = new Set();
+  const refreshTimers = new Map();
+
+  function runMessageRefresh(sessionId, messageId) {
+    if (!sessionId || !messageId) return;
+    const key = sessionId + "\n" + messageId;
+    if (refreshing.has(key)) {
+      refreshQueued.add(key);
+      return;
+    }
+    refreshing.add(key);
+    Promise.resolve(Server.RpcAsync("reactions", "list", { sessionID: sessionId, messageID: messageId }))
+      .then(function (res) {
+        const data = (res && (res.json || res.data || res)) || {};
+        const reactions = data.reactions || data;
+        if (reactions && typeof reactions === "object" && mergeCounts(messageId, reactions)) {
+          changed.Fire();
+        }
+      })
+      .catch(function () {})
+      .finally(function () {
+        refreshing.delete(key);
+        if (refreshQueued.has(key)) {
+          refreshQueued.delete(key);
+          scheduleMessageRefresh(sessionId, messageId, 0);
+        }
+      });
+  }
+
+  function scheduleMessageRefresh(sessionId, messageId, delay) {
+    if (!sessionId || !messageId) return;
+    const key = sessionId + "\n" + messageId;
+    if (refreshTimers.has(key)) {
+      clearTimeout(refreshTimers.get(key));
+      refreshTimers.delete(key);
+    }
+    const wait = typeof delay === "number" ? delay : 250;
+    if (wait <= 0) {
+      runMessageRefresh(sessionId, messageId);
+      return;
+    }
+    refreshTimers.set(key, setTimeout(function () {
+      refreshTimers.delete(key);
+      runMessageRefresh(sessionId, messageId);
+    }, wait));
+  }
 
   function clearSearch() {
     try {
@@ -126,9 +210,12 @@ module.exports = plugin.defineWindow(function (ctx) {
     try { Popover.Close(); } catch (e) {}
     notifyReaction(ctx, Server, sessionId, messageId, emoji).then(function () {
       const data = getCounts(messageId);
-      data[emoji] = (data[emoji] || 0) + 1;
+      const current = normalizeCounts(data[emoji]);
+      data[emoji] = { user: current.user + 1, model: current.model };
       changed.Fire();
-      try { Server.RpcAsync("reactions", "reactions", { sessionID: sessionId, messageID: messageId, emoji: emoji }); } catch (e) {}
+      try {
+        Promise.resolve(Server.RpcAsync("reactions", "reactions", { sessionID: sessionId, messageID: messageId, emoji: emoji })).catch(function () {});
+      } catch (e) {}
     }).catch(function () {});
   }
 
@@ -144,6 +231,7 @@ module.exports = plugin.defineWindow(function (ctx) {
         activeMsg = messageId;
         activeCat = 0;
         clearSearch();
+        scheduleMessageRefresh(sessionId, messageId, 0);
       }
       const query = searchEditor.Text();
       const searching = emojiSearch.tokens(query).length > 0;
@@ -159,7 +247,7 @@ module.exports = plugin.defineWindow(function (ctx) {
         for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
 
         function emojiCell(emoji, keyBase, labelPrefix) {
-          const count = data[emoji] || 0;
+          const count = totalCounts(data[emoji]);
           const cellKey = keyBase + "-" + emoji;
           return ui.box({
             key: cellKey,
@@ -185,7 +273,7 @@ module.exports = plugin.defineWindow(function (ctx) {
         }
 
         const suggestionCells = SUGGESTIONS.map(function (emoji) {
-          const count = data[emoji] || 0;
+          const count = totalCounts(data[emoji]);
           const cellKey = "suggestion-" + messageId + "-" + emoji;
           return ui.box({
             key: cellKey,
@@ -311,18 +399,20 @@ module.exports = plugin.defineWindow(function (ctx) {
           .then(function (res) {
             const data = (res && (res.json || res.data || res)) || {};
             const reactions = data.reactions || data;
+            let changedAny = false;
             if (reactions && typeof reactions === "object") {
               Object.keys(reactions).forEach(function (mid) {
                 const m = reactions[mid];
-                if (m && typeof m === "object") counts.set(mid, Object.assign({}, getCounts(mid), m));
+                if (m && typeof m === "object" && mergeCounts(mid, m)) changedAny = true;
               });
-              changed.Fire();
             }
             loaded.add(sessionId);
+            if (changedAny) changed.Fire();
           })
           .catch(function () {})
           .finally(function () { loading.delete(sessionId); });
       }
+      scheduleMessageRefresh(sessionId, messageId);
       const version = changed.Version() + "|" + messageId + "|" + (view.dark ? "d" : "l");
       return view.Memo("reactions-" + messageId, version, function () {
         const triggerKey = "reactions-trigger-" + messageId;
@@ -330,6 +420,7 @@ module.exports = plugin.defineWindow(function (ctx) {
         const toggle = view.Handler(function () {
           try {
             clearSearch();
+            scheduleMessageRefresh(sessionId, messageId, 0);
             Popover.Toggle({
               id: "reactions-picker",
               anchorKey: triggerKey,
@@ -347,35 +438,41 @@ module.exports = plugin.defineWindow(function (ctx) {
         const emojis = Object.keys(reactions);
         for (let i = 0; i < emojis.length; i++) {
           const emoji = emojis[i];
-          const count = reactions[emoji] || 0;
-          if (count <= 0) continue;
-          const pillKey = "reaction-pill-" + messageId + "-" + emoji;
-          pills.push(
-            ui.row({
-              key: pillKey,
-              h: 26,
-              px: 8,
-              gap: 4,
-              radius: 13,
-              fill: "surface-2",
-              border: "border-weak",
-              borderWidth: 1,
-              hover: "surface-3",
-              press: "surface-4",
-              role: "button",
-              focusable: true,
-              cursor: "pointer",
-              align: "center",
-              justify: "center",
-              label: "React with " + emoji + " (" + count + ")",
-              onPress: view.Handler(function () {
-                sendReaction(sessionId, messageId, emoji);
-              }),
-            }, [
-              ui.text(emoji, { key: pillKey + "-glyph", size: 15 }),
-              ui.text(String(count), { key: pillKey + "-count", size: 11, color: "text-muted", tabular: true }),
-            ])
-          );
+          const c = normalizeCounts(reactions[emoji]);
+          const origins = [];
+          if (c.user > 0) origins.push({ id: "user", count: c.user, label: "You" });
+          if (c.model > 0) origins.push({ id: "model", count: c.model, label: "Model" });
+          for (let j = 0; j < origins.length; j++) {
+            const origin = origins[j];
+            const pillKey = "reaction-pill-" + messageId + "-" + emoji + "-" + origin.id;
+            pills.push(
+              ui.row({
+                key: pillKey,
+                h: 26,
+                px: 8,
+                gap: 4,
+                radius: 13,
+                fill: origin.id === "model" ? "surface-1" : "surface-2",
+                border: "border-weak",
+                borderWidth: 1,
+                hover: "surface-3",
+                press: "surface-4",
+                role: "button",
+                focusable: true,
+                cursor: "pointer",
+                align: "center",
+                justify: "center",
+                label: "React with " + emoji + " (" + origin.count + " from " + origin.label + ")",
+                onPress: view.Handler(function () {
+                  sendReaction(sessionId, messageId, emoji);
+                }),
+              }, [
+                ui.text(emoji, { key: pillKey + "-glyph", size: 15 }),
+                ui.text(String(origin.count), { key: pillKey + "-count", size: 11, color: "text-muted", tabular: true }),
+                ui.text(origin.label, { key: pillKey + "-origin", size: 9, color: origin.id === "model" ? "text-weak" : "text-muted" }),
+              ])
+            );
+          }
         }
         const trigger = ui.box({ key: triggerKey + "-box", w: 32, h: 32, align: "center", justify: "center" }, [
           ui.image({ key: triggerKey + "-icon", src: iconSrc, w: 24, h: 24 }),
@@ -399,4 +496,13 @@ module.exports = plugin.defineWindow(function (ctx) {
       });
     },
   });
+
+  try {
+    Server.Connected.Connect(function (up) {
+      if (up) {
+        loaded.clear();
+        changed.Fire();
+      }
+    });
+  } catch (e) {}
 });
