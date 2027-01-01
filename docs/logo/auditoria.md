@@ -88,12 +88,30 @@ Comando: `grep -rn $'\u2014' docs/logo/`. Resultado: nenhuma ocorrência em SVG,
 ## Verificação pós-commit
 
 - Branch: `docs/logo-identidade`.
-- Commit da identidade: `ver abaixo`.
+- Commit da identidade: `bcce5ca2294ac1e279730811f438612b043509f8`.
 - `git show --stat` do commit da identidade:
 
 ```
-bcce5ca2294ac1e279730811f438612b043509f8
+bcce5ca2294ac1e279730811f438612b043509f8 docs(logo): adiciona identidade visual aprovada do Reactions
+
+ docs/logo/README.md          |  44 +++++++++++++++++++
+ docs/logo/auditoria.md       |  99 +++++++++++++++++++++++++++++++++++++++++++
+ docs/logo/icon-16.png        | Bin 0 -> 538 bytes
+ docs/logo/icon-256.png       | Bin 0 -> 8894 bytes
+ docs/logo/icon-32.png        | Bin 0 -> 1083 bytes
+ docs/logo/icon-64.png        | Bin 0 -> 2172 bytes
+ docs/logo/icon.svg           |   5 +++
+ docs/logo/logo-128-white.png | Bin 0 -> 4004 bytes
+ docs/logo/logo-128.png       | Bin 0 -> 4333 bytes
+ docs/logo/logo-256.png       | Bin 0 -> 8868 bytes
+ docs/logo/logo-512.png       | Bin 0 -> 18761 bytes
+ docs/logo/logo-branco.svg    |   5 +++
+ docs/logo/logo-editavel.svg  |   9 ++++
+ docs/logo/logo-preto.svg     |   5 +++
+ docs/logo/logo.svg           |   5 +++
+ docs/logo/preview.png        | Bin 0 -> 506553 bytes
+ 16 files changed, 172 insertions(+)
 ```
 
-- `git status --porcelain` após o commit: `(vazio)` (árvore limpa).
-- O commit seguinte atualiza este arquivo com o hash e o escopo do commit da identidade. O pacote não toca nada fora de `docs/logo/`.
+- `git status --porcelain` após o commit: vazio (árvore limpa).
+- Dois commits posteriores só ajustam este arquivo; `git log --oneline -4` mostra a cadeia. Nada fora de `docs/logo/` foi tocado.
