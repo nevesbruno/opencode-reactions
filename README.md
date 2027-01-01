@@ -3,6 +3,7 @@
   <h1>Reactions</h1>
   <p>Emoji reactions under every message in OpenCode Desktop.</p>
   <p>
+    <a href="https://github.com/nevesbruno/opencode-reactions/actions/workflows/ci.yml"><img src="https://github.com/nevesbruno/opencode-reactions/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
     <a href="plugin.toml"><img src="https://img.shields.io/badge/version-0.5.0-F24E2E.svg" alt="Version 0.5.0" /></a>
     <img src="https://img.shields.io/badge/OpenCode%20contract-1.22-2E5BFF.svg" alt="OpenCode contract 1.22" />
@@ -91,7 +92,7 @@ npm install
 npm run build
 ```
 
-Use `npm run watch` for a rebuild-on-change loop.
+Use `npm run watch` for a rebuild-on-change loop. CI (`.github/workflows/ci.yml`) runs `npm ci` and `npm run build`.
 
 Main files:
 
@@ -109,12 +110,14 @@ Main files:
 
 ## Contributing
 
-Contributions are welcome.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) first.
 
-- **Bugs and ideas:** open an issue with steps to reproduce, expected behavior, and your OpenCode Desktop version.
-- **Pull requests:** create a branch from `main`, use Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`), and describe what changed and how you tested it.
-- **Before submitting:** run `npm run build` and test it in OpenCode Desktop.
-- **Local data:** do not commit `reactions.json`, `debug.log`, `node_modules/`, or `dist/`.
+- **Bugs and ideas:** open an issue using the [bug report](.github/ISSUE_TEMPLATE/bug_report.yml) or [feature request](.github/ISSUE_TEMPLATE/feature_request.yml) template.
+- **Security:** do not open a public issue for vulnerabilities. Use the GitHub private vulnerability report described in [SECURITY.md](SECURITY.md).
+- **Pull requests:** fork the repository, create a branch from `main`, use Conventional Commits (`feat:`, `fix:`, `docs:`), and fill in the [PR template](.github/PULL_REQUEST_TEMPLATE.md).
+- **Before submitting:** run `npm run build` (what CI runs), test in OpenCode Desktop, and keep `reactions.json`, `debug.log`, `node_modules/`, and `dist/` out of the branch.
+
+Every pull request needs at least 1 approval from the maintainer (@nevesbruno), green CI checks, and a linear history with resolved conversations. Merges use squash or rebase; merge commits are disabled.
 
 By contributing, you agree that your contribution will be released under the MIT license.
 
