@@ -101,7 +101,7 @@ async function addReaction(sessionID: string, messageID: string, emoji: string, 
   }) as Promise<{ counts: Counts; total: number }>
 }
 
-const reactInput = {
+const reactionInput = {
   type: "object",
   properties: {
     emoji: { type: "string", description: "Emoji to react with." },
@@ -144,9 +144,9 @@ export default Plugin.define({
 
     await ctx.tool.transform((tools) => {
       tools.add({
-        name: "react",
+        name: "reaction",
         description: "Add an emoji reaction to a message. It appears as a Model pill in the message footer; use it to acknowledge or respond without a chat reply.",
-        input: reactInput,
+        input: reactionInput,
         async execute(input: any, context: any) {
           const emoji = typeof input?.emoji === "string" ? input.emoji.trim() : ""
           if (!emoji) throw new Error("emoji must be a non-empty string")
