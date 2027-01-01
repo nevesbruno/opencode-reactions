@@ -145,7 +145,7 @@ export default Plugin.define({
     await ctx.tool.transform((tools) => {
       tools.add({
         name: "react",
-        description: "Add an emoji reaction to a message. Use it to acknowledge or respond without sending a chat reply.",
+        description: "Add an emoji reaction to a message. It appears as a Model pill in the message footer; use it to acknowledge or respond without a chat reply.",
         input: reactInput,
         async execute(input: any, context: any) {
           const emoji = typeof input?.emoji === "string" ? input.emoji.trim() : ""

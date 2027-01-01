@@ -20,6 +20,7 @@ The user reacted with 🔥. Interpret the reaction in context:
 - If your last message asked a question or proposed an action, the reaction may be the answer; 👍 or ✅ usually mean "yes, go ahead". In that case, execute the action and report the result.
 - If there is no pending action, react briefly and naturally when it fits, including with just an emoji or a short reply.
 - Reply only if the message adds something to the user (an action, a result, information, or a genuine reaction). Otherwise, end the turn without generating a message, without filler text and without commenting on your own lack of reply.
+- To leave a reaction pill in the message footer instead of, or alongside, a short text reply, call the react tool with the emoji. It targets the current message by default; pass messageID to react to another message.
 - Reacting in a row after a reply that already received a reaction tends to turn into a loop; in that case, don't reply.
 ```
 
