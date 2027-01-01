@@ -6,8 +6,9 @@ OpenCode Desktop plugin to react to assistant messages with emojis and notify th
 
 - Adds a custom 🙂+ icon to the footer of assistant messages, with light and dark variants.
 - On click, opens a popover with the full picker: 1,923 unique emojis in 9 categories, a "Most used" row (👍 ❤️ 😂 🎉 🔥 👀 🚀 ✅), live search in Portuguese and English (accent-insensitive, across all emojis), a virtualized grid, and scrolling.
-- Shows reaction counts per message.
-- Saves reactions on the server in `reactions.json` and reloads them when the app reopens.
+- Shows reaction counts per message, with separate pills for `You` and `Model` reactions to the same emoji.
+- Lets the model add reactions with the `react` tool, passing `emoji` and an optional `messageID` (defaults to the current message).
+- Saves reactions per origin (`user` and `model`) on the server in `reactions.json` and reloads them when the app reopens. Numeric entries from older files load as user reactions.
 - Notifies the agent right away using `POST /api/session/{sessionID}/synthetic`. The entry is of type `synthetic`, wakes the agent, and does not appear as a user message in the chat.
 - Shows a toast with the send result, a **Copy** button, and a JSON trace with the attempts.
 
@@ -69,7 +70,7 @@ Main files:
 - `gui/emoji-data.js`: vendored emoji dataset (generated from emojibase-data v18, MIT and Unicode licenses).
 - `gui/emoji-search.js`: emoji search and filtering.
 - `gui/package.json`: marks the GUI package as CommonJS.
-- `src/index.ts`: server plugin, RPC, and persistence in `reactions.json`.
+- `src/index.ts`: server plugin, RPC, model `react` tool, and persistence in `reactions.json`.
 - `src/rpc.ts`: RPC contract (`report`, `reactions`, `list`).
 - `plugin.toml`: manifest, entrypoint, and capabilities (`server-rpc`, `server-write`).
 
