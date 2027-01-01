@@ -105,6 +105,7 @@ function notifyReaction(ctx, Server, sessionId, messageId, emoji) {
     try { ctx.toast.show({ variant: "error", title: "Reaction not sent", description: trace.error, actions: [{ label: "Copy", run: function () { copyText(t); } }] }); } catch (e) {}
     try { Server.RpcAsync("reactions", "report", { event: "notify-failed", detail: t }); } catch (e) {}
   });
+  return p;
 }
 
 module.exports = plugin.defineWindow(function (ctx) {
@@ -120,13 +121,14 @@ module.exports = plugin.defineWindow(function (ctx) {
   }
 
   function sendReaction(sessionId, messageId, emoji) {
-    const data = getCounts(messageId);
-    data[emoji] = (data[emoji] || 0) + 1;
-    changed.Fire();
-    try { Server.RpcAsync("reactions", "reactions", { sessionID: sessionId, messageID: messageId, emoji: emoji }); } catch (e) {}
-    notifyReaction(ctx, Server, sessionId, messageId, emoji);
     clearSearch();
     try { Popover.Close(); } catch (e) {}
+    notifyReaction(ctx, Server, sessionId, messageId, emoji).then(function () {
+      const data = getCounts(messageId);
+      data[emoji] = (data[emoji] || 0) + 1;
+      changed.Fire();
+      try { Server.RpcAsync("reactions", "reactions", { sessionID: sessionId, messageID: messageId, emoji: emoji }); } catch (e) {}
+    }).catch(function () {});
   }
 
   ctx.AddPopover({
